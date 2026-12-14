@@ -7,9 +7,11 @@
             <img src="{{ asset('images/moments-header-mobile.webp') }}" width="900" height="678"
                  alt="{{ __('ศาลาไม้กลางสวน Tarva and Tavee') }}" fetchpriority="high">
         </picture>
-        <div class="hero-card">
-            <span class="hero-kicker" lang="en">WORK · REST · RECONNECT</span>
-            <h1 id="hero-title">{{ __('พื้นที่พักใจกลางสวน สำหรับทำงาน อ่านหนังสือ และเรียนรู้') }}</h1>
+        <div class="hero-bar">
+            <div class="hero-copy">
+                <span class="hero-kicker" lang="en">WORK · REST · RECONNECT</span>
+                <h1 id="hero-title">{{ __('พื้นที่พักใจกลางสวน สำหรับทำงาน อ่านหนังสือ และเรียนรู้') }}</h1>
+            </div>
             <div class="hero-actions">
                 <a class="btn btn-gold" href="{{ route('reserve') }}">{{ localized($welcome['reserve_label'] ?? null) }}</a>
                 <a class="btn btn-ghost-light" href="{{ route('gallery') }}">{{ localized($welcome['gallery_label'] ?? null) }}</a>

@@ -23,5 +23,11 @@
                 <p>You are welcome to read and share this content with clear credit to Pannee Khon and a link to the original source. Reproduction, modification, or adaptation requires prior written permission.</p>
             </div>
         </div>
+
+        <p class="footer-credits" lang="en">
+            <span>Design, stories &amp; content by <strong>Pannee Khon</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Website developed by <a href="https://www.facebook.com/profile.php?id=61577989109328" target="_blank" rel="noopener noreferrer"><strong>PI_Worldwide</strong></a></span>
+        </p>
     </div>
 </footer>

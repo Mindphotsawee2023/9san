@@ -507,82 +507,110 @@
     }
 
     /* ------------------------------------------------------------ hero */
+    /* Text sits on a bottom fade so the garden sign at the top stays clear. */
     .hero {
+        --hero-shade: 20 12 8;
         position: relative;
         background: var(--header);
     }
+    [data-tone='b'] .hero {
+        --hero-shade: 14 14 13;
+    }
+    [data-tone='c'] .hero {
+        --hero-shade: 8 28 24;
+    }
     .hero picture img {
+        display: block;
         width: 100%;
         height: clamp(420px, 44vw, 640px);
         object-fit: cover;
         object-position: center 35%;
     }
-    .hero-card {
+    .hero::after {
+        content: '';
         position: absolute;
+        inset: auto 0 0;
+        height: 62%;
+        background: linear-gradient(to top, rgb(var(--hero-shade) / 0.88), rgb(var(--hero-shade) / 0.55) 45%, transparent);
+        pointer-events: none;
+    }
+    .hero-bar {
+        position: absolute;
+        z-index: 1;
         left: max(1.25rem, calc((100% - 1200px) / 2));
-        bottom: 2.5rem;
-        width: min(520px, 42%);
-        background: rgb(42 26 18 / 0.86);
-        backdrop-filter: blur(6px);
-        border-radius: 24px;
-        padding: 2rem 2.25rem;
+        right: max(1.25rem, calc((100% - 1200px) / 2));
+        bottom: 1.75rem;
         display: grid;
-        gap: 0.9rem;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 0.9rem 2rem;
         color: #fff6ea;
     }
-    [data-tone='b'] .hero-card {
-        background: rgb(28 28 26 / 0.86);
+    .hero-copy {
+        display: grid;
+        justify-items: start;
+        gap: 0.6rem;
     }
-    [data-tone='c'] .hero-card {
-        background: rgb(18 48 42 / 0.86);
-    }
+    /* A solid chip keeps the small caps readable over any part of the photo. */
     .hero-kicker {
-        font-size: 0.8rem;
+        padding: 0.35rem 0.85rem;
+        border-radius: 999px;
+        background: rgb(var(--hero-shade) / 0.78);
+        border: 1px solid rgb(227 196 143 / 0.55);
+        backdrop-filter: blur(6px);
+        font-size: 0.78rem;
         letter-spacing: 0.18em;
-        color: #e3c48f;
+        line-height: 1.4;
+        color: #f3d59e;
         font-weight: 600;
     }
-    .hero-card h1 {
+    .hero-bar h1 {
         color: #fff6ea;
-        font-size: clamp(1.75rem, 3vw, 2.5rem);
+        font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+        text-shadow: 0 2px 14px rgb(0 0 0 / 0.5);
     }
     .hero-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 0.25rem;
+        gap: 0.65rem;
+    }
+    .hero .btn-ghost-light {
+        background: rgb(var(--hero-shade) / 0.4);
+        backdrop-filter: blur(4px);
     }
     /* Visitor and booking counts (owner can switch them off) */
     .hero-stats {
+        grid-column: 1 / -1;
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        gap: 0.75rem 1.75rem;
-        margin-top: 0.5rem;
-        padding-top: 1.1rem;
-        border-top: 1px solid rgb(255 246 234 / 0.2);
+        align-items: baseline;
+        gap: 0.5rem 1.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgb(255 246 234 / 0.22);
     }
     .hero-stats dl {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.75rem 1.5rem;
+        gap: 0.5rem 1.5rem;
         margin: 0;
     }
     .hero-stats dl > div {
         display: flex;
-        flex-direction: column-reverse;
+        flex-direction: row-reverse;
+        align-items: baseline;
+        gap: 0.4rem;
     }
     .hero-stats dd {
         margin: 0;
         font-family: var(--font-heading);
-        font-size: clamp(1.6rem, 2.4vw, 2rem);
+        font-size: clamp(1.15rem, 1.6vw, 1.4rem);
         line-height: 1.1;
         color: #e3c48f;
         font-variant-numeric: tabular-nums;
     }
     .hero-stats dt {
         font-size: 0.85rem;
-        color: rgb(255 246 234 / 0.82);
+        color: rgb(255 246 234 / 0.85);
     }
     .hero-stats-today {
         display: flex;
@@ -612,25 +640,32 @@
         }
     }
 
+    @media (max-width: 1080px) {
+        .hero-bar {
+            grid-template-columns: 1fr;
+        }
+    }
+    /* On phones the photo is too short to carry text, so the bar becomes a card below it. */
     @media (max-width: 860px) {
         .hero picture img {
             height: auto;
             aspect-ratio: 900 / 678;
         }
-        .hero-card {
+        .hero::after {
+            display: none;
+        }
+        .hero-bar {
             position: relative;
             left: auto;
+            right: auto;
             bottom: auto;
-            width: auto;
             margin: -3rem 1rem 0;
             padding: 1.5rem;
-            background: rgb(42 26 18 / 0.96);
+            border-radius: 24px;
+            background: rgb(var(--hero-shade) / 0.96);
         }
-        [data-tone='b'] .hero-card {
-            background: rgb(28 28 26 / 0.96);
-        }
-        [data-tone='c'] .hero-card {
-            background: rgb(18 48 42 / 0.96);
+        .hero-bar h1 {
+            text-shadow: none;
         }
         .hero {
             padding-bottom: 1.5rem;
@@ -846,6 +881,39 @@
         letter-spacing: 0.14em;
         font-size: 0.75rem;
         color: var(--accent-soft);
+    }
+    /* Who made what: quieter than the owner block above it. */
+    .footer-credits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.6rem;
+        margin: 2rem 0 0;
+        padding-top: 1.25rem;
+        border-top: 1px solid color-mix(in srgb, var(--header-muted) 22%, transparent);
+        font-size: 0.8rem;
+        color: color-mix(in srgb, var(--header-muted) 75%, transparent);
+    }
+    .footer-credits strong {
+        font-weight: 600;
+        color: var(--header-muted);
+    }
+    .footer-credits a {
+        color: inherit;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--header-muted) 40%, transparent);
+        text-underline-offset: 3px;
+    }
+    .footer-credits a:hover strong,
+    .footer-credits a:focus-visible strong {
+        color: var(--header-ink);
+    }
+    @media (max-width: 600px) {
+        .footer-credits {
+            flex-direction: column;
+        }
+        .footer-credits > [aria-hidden] {
+            display: none;
+        }
     }
 
     /* ------------------------------------------------- page hero */
