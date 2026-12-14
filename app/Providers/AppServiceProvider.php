@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use Filament\Forms\Components\FileUpload;
+use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
         FileUpload::configureUsing(fn (FileUpload $upload) => $upload->placeholder(
             'ลากไฟล์มาวางที่นี่ หรือ <span class="filepond--label-action">เลือกไฟล์</span>'
         ));
+
+        // On phones each row becomes a card with labelled values, instead of a
+        // wide table that hides status and actions off-screen.
+        Table::configureUsing(fn (Table $table) => $table->stackedOnMobile());
 
         // Checked once per login (bcrypt is slow), then the admin shows a reminder banner.
         Event::listen(Login::class, function (Login $event) {

@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\CourseRegistration;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
+use Filament\Support\Enums\Size;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -111,7 +112,7 @@ class CourseRegistrationResource extends Resource
                     ->options(fn () => Course::orderBy('sort_order')->get()->pluck('title', 'id')),
             ])
             ->recordActions([
-                RegistrationActions::confirm()->iconButton()->tooltip('ยืนยันที่นั่ง'),
+                RegistrationActions::confirm()->button()->size(Size::Small)->label('ยืนยัน'),
                 ActionGroup::make(array_slice(RegistrationActions::all(), 1))->tooltip('คำสั่งเพิ่มเติม'),
             ]);
     }

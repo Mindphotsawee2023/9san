@@ -17,6 +17,14 @@
   .mo-display-btn{display:none}
   .fi-main{padding-bottom:6.5rem}
   .mo-fab{display:block;position:fixed;right:max(1rem,env(safe-area-inset-right));bottom:max(1rem,env(safe-area-inset-bottom));z-index:25;width:min(20rem,calc(100vw - 2rem))}
+  /* Finger-sized targets in table cards: icon buttons, menus, link actions, checkboxes. */
+  .fi-ta-actions .fi-icon-btn,.fi-ta-actions .fi-dropdown-trigger>.fi-icon-btn{min-width:44px;min-height:44px}
+  .fi-ta-actions .fi-link{display:inline-flex;align-items:center;min-height:44px;padding-inline:.35rem}
+  .fi-ta-actions .fi-link>*{margin-block:0;align-self:center}
+  .fi-ta-actions .fi-btn{min-height:40px}
+  .fi-ta-actions{gap:.35rem}
+  .fi-ta-record-checkbox,.fi-ta-page-checkbox{width:1.35rem;height:1.35rem}
+  .fi-page-header-main-ctn .fi-ac .fi-btn{min-height:44px}
 }
 .mo-fab-panel{position:absolute;right:0;bottom:0;width:100%;display:grid;gap:.9rem;padding:1.1rem 1.1rem 5rem;border-radius:24px;background:#fff;color:var(--gray-950);border:1px solid var(--gray-300);box-shadow:0 24px 60px -20px rgb(0 0 0/.45);clip-path:inset(calc(100% - 3.75rem) 0 0 calc(100% - 3.75rem) round 30px);visibility:hidden;transition:clip-path .42s cubic-bezier(.32,.72,0,1),visibility 0s linear .42s}
 .mo-fab[data-open=true] .mo-fab-panel{clip-path:inset(0 0 0 0 round 24px);visibility:visible;transition:clip-path .42s cubic-bezier(.32,.72,0,1),visibility 0s}

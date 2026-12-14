@@ -7,6 +7,7 @@ use App\Filament\Resources\Bookings\BookingBadges;
 use App\Models\Area;
 use App\Models\Booking;
 use Filament\Actions\ActionGroup;
+use Filament\Support\Enums\Size;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -25,7 +26,7 @@ class BookingsTable
             ->defaultSort('date')
             ->filters(self::filters())
             ->recordActions([
-                BookingActions::confirm()->iconButton()->tooltip('ยืนยันการจอง'),
+                BookingActions::confirm()->button()->size(Size::Small)->label('ยืนยัน'),
                 ActionGroup::make([
                     ViewAction::make()->label('ดูรายละเอียด'),
                     BookingActions::viewSlip(),
