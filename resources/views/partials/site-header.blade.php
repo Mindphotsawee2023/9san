@@ -6,6 +6,7 @@
         'courses' => 'คอร์สเรียนในสวน',
         'contact' => 'ที่ตั้งสวน',
         'feedback' => 'ช่วยแนะนำฉัน',
+        'apps' => 'แอปของเรา',
     ];
 @endphp
 <header class="site-header">

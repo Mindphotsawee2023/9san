@@ -346,8 +346,14 @@
             padding: 0.5rem 1.15rem;
         }
     }
-    @media (min-width: 1181px) and (max-width: 1320px) {
+    @media (min-width: 1181px) and (max-width: 1400px) {
         .brand-name {
+            display: none;
+        }
+    }
+    /* English menu labels are longer, so the name needs a wider screen to fit. */
+    @media (min-width: 1401px) and (max-width: 1540px) {
+        html[lang='en'] .brand-name {
             display: none;
         }
     }
@@ -2605,6 +2611,138 @@
         color: var(--signature);
         letter-spacing: 0.08em;
     }
+    /* ------------------------------------------------- our apps */
+    /* Sits on the dark reader header, so it uses the header palette. */
+    .app-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.6rem;
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--header-muted);
+    }
+    .app-meta time {
+        color: var(--accent-soft);
+    }
+    .app-meta a {
+        font-weight: 600;
+        color: var(--header-ink);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--header-muted) 45%, transparent);
+        text-underline-offset: 3px;
+    }
+    .app-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+    .app-section {
+        display: grid;
+        gap: 0.9rem;
+    }
+    .app-section h2 {
+        font-size: 1.35rem;
+    }
+    .app-shots {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0.75rem;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    }
+    .app-shot {
+        display: block;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .app-shot img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+    }
+    .app-shot:hover,
+    .app-shot:focus-visible {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgb(var(--shadow) / 0.14);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .app-shot {
+            transition: none;
+        }
+        .app-shot:hover,
+        .app-shot:focus-visible {
+            transform: none;
+        }
+    }
+    .app-scope {
+        display: grid;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 1.1rem 1.25rem 1.1rem 2.5rem;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        list-style: disc;
+    }
+    .app-scope li::marker {
+        color: var(--accent);
+    }
+    .app-others ul {
+        display: grid;
+        gap: 0.4rem;
+        margin: 0;
+        padding-left: 1.25rem;
+        list-style: disc;
+    }
+    .app-copyright {
+        margin: 0.75rem 0 0;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    /* Manual PDF, drawn page by page onto canvases by resources/js/pdf-viewer.js. */
+    .pdf-viewer {
+        max-height: min(80vh, 900px);
+        overflow-y: auto;
+        padding: 0.75rem;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--border) 40%, transparent);
+    }
+    .pdf-status {
+        margin: 0;
+        padding: 1.5rem 0.5rem;
+        text-align: center;
+        color: var(--muted);
+    }
+    .pdf-pages {
+        display: grid;
+        gap: 0.75rem;
+    }
+    .pdf-page {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 6px;
+        background: #fff;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+    }
+
+    /* Copy deterrents for [data-protect] (see resources/js/protect.js). */
+    [data-protect] :is(img, canvas) {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-user-drag: none;
+        -webkit-touch-callout: none;
+    }
+    .is-shielded [data-protect] :is(img, canvas) {
+        filter: brightness(0);
+    }
+
     .story-pager {
         display: grid;
         gap: 0.75rem;
@@ -3021,5 +3159,12 @@
         transition-duration: 0.01ms !important;
         transition-delay: 0s !important;
         animation-duration: 0.01ms !important;
+    }
+}
+
+/* Printing an app page leaves out its screenshots and manual pages. */
+@media print {
+    [data-protect] :is(img, canvas, .pdf-viewer, .app-shots) {
+        display: none !important;
     }
 }

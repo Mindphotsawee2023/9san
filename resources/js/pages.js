@@ -42,8 +42,11 @@ export function initGallery() {
         count.textContent = gallery.dataset.textCount
             .replace(':index', current + 1)
             .replace(':total', visible.length);
-        download.href = link.href;
-        download.download = link.href.split('/').pop();
+        // Protected galleries (our apps) leave the save button out.
+        if (download) {
+            download.href = link.href;
+            download.download = link.href.split('/').pop();
+        }
         dialog.classList.toggle('is-single', visible.length < 2);
     };
 

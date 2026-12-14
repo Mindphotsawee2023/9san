@@ -4,6 +4,7 @@
 import { initReserve } from './reserve';
 import { initKeepCode, initMyBookings } from './my-bookings';
 import { initCopyButtons, initCountUp, initFeedbackForm, initGallery } from './pages';
+import { initProtect } from './protect';
 
 const root = document.documentElement;
 const STORE = { mode: 'moments.mode', tone: 'moments.tone' };
@@ -129,4 +130,11 @@ initGallery();
 initCopyButtons();
 initFeedbackForm();
 initCountUp();
+initProtect();
 focusFormErrors();
+
+// The PDF reader is large, so it only loads on pages that show a manual.
+const pdfViewer = document.querySelector('[data-pdf-viewer]');
+if (pdfViewer) {
+    import('./pdf-viewer').then(({ mountPdfViewer }) => mountPdfViewer(pdfViewer));
+}
