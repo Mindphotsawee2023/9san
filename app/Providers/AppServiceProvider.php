@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\User;
+use Filament\Forms\Components\FileUpload;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+use Spatie\Translatable\Facades\Translatable;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // A missing English or Chinese text falls back to Thai, then to any language present.
+        Translatable::fallback(fallbackLocale: 'th', fallbackAny: true);
+
+        // The upload box's own text is English unless set.
+        FileUpload::configureUsing(fn (FileUpload $upload) => $upload->placeholder(
+            'ลากไฟล์มาวางที่นี่ หรือ <span class="filepond--label-action">เลือกไฟล์</span>'
+        ));
+
+        // Checked once per login (bcrypt is slow), then the admin shows a reminder banner.
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->user instanceof User) {
+                session()->put('weak_password', $event->user->hasWeakPassword());
+            }
+        });
+    }
+}

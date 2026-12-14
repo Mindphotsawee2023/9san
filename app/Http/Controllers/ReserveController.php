@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreBookingRequest;
+use App\Models\Area;
+use App\Models\Booking;
+use App\Models\Service;
+use App\Models\Setting;
+use App\Models\TimeSlot;
+use App\Services\BookingAvailability;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class ReserveController extends Controller
+{
+    public function __construct(private BookingAvailability $availability) {}
+
+    public function index(Request $request): View
+    {
+        $areas = Area::bookable()->with('images')->get();
+        $quickDates = $this->availability->nextOpenDates(7);
+        $date = $this->parseDate($request->query('date')) ?? $quickDates[0] ?? today();
+
+        return view('pages.reserve', [
+            'areas' => $areas,
+            'slots' => TimeSlot::active()->get(),
+            'services' => Service::where('is_active', true)->orderBy('sort_order')->get(),
+            'quickDates' => $quickDates,
+            'date' => $date,
+            'availability' => $this->availability->forDate($date, $areas),
+            'firstDate' => $this->availability->firstDate(),
+            'lastDate' => $this->availability->lastDate(),
+            'policy' => $this->policyText(),
+            'policyHash' => $this->policyHash(),
+            'paymentNote' => localized(Setting::get('booking', 'payment_note')),
+        ]);
+    }
+
+    public function availability(Request $request): JsonResponse
+    {
+        $date = $this->parseDate($request->query('date'));
+        if (! $date) {
+            return response()->json(['message' => __('กรุณาเลือกวันที่')], 422);
+        }
+
+        return response()->json([
+            'date' => $date->toDateString(),
+            'reason' => $this->availability->dayClosedReason($date),
+            'areas' => $this->availability->forDate($date, Area::bookable()->get()),
+        ]);
+    }
+
+    public function store(StoreBookingRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        if (! hash_equals($this->policyHash(), $data['policy_hash'])) {
+            throw ValidationException::withMessages([
+                'cancellation_accepted' => __('เงื่อนไขการยกเลิกมีการเปลี่ยนแปลง กรุณาอ่านและยอมรับใหม่'),
+            ]);
+        }
+
+        $date = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
+        $slot = TimeSlot::active()->find($data['time_slot_id'])
+            ?? throw ValidationException::withMessages(['time_slot_id' => __('รอบนี้ไม่ว่างหรือปิดบริการแล้ว กรุณาเลือกช่วงเวลาใหม่')]);
+        $slipPath = $request->file('slip')?->store('slips/bookings', 'local');
+
+        try {
+            $booking = DB::transaction(function () use ($data, $date, $slot, $slipPath) {
+                // Lock the area row so two people cannot take the same slot at once.
+                $area = Area::bookable()->whereKey($data['area_id'])->lockForUpdate()->first();
+
+                if (! $area) {
+                    throw ValidationException::withMessages(['area_id' => __('พื้นที่นี้ไม่เปิดให้บริการ')]);
+                }
+                if ($data['guests'] > $area->capacity) {
+                    throw ValidationException::withMessages(['guests' => __('พื้นที่นี้รับได้สูงสุด :count คน', ['count' => $area->capacity])]);
+                }
+                if (! $this->availability->isAvailable($area, $date, $slot)) {
+                    throw ValidationException::withMessages(['time_slot_id' => __('รอบนี้ไม่ว่างหรือปิดบริการแล้ว กรุณาเลือกช่วงเวลาใหม่')]);
+                }
+
+                $hasPets = $data['has_pets'] === 'yes';
+
+                return Booking::create([
+                    'code' => $this->newCode($date),
+                    'area_id' => $area->id,
+                    'time_slot_id' => $slot->id,
+                    'date' => $date,
+                    'guests' => $data['guests'],
+                    'customer_name' => trim($data['customer_name']),
+                    'phone' => trim($data['phone']),
+                    'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
+                    'pet_count' => $hasPets ? (int) $data['pet_count'] : 0,
+                    'pet_type' => $hasPets ? ($data['pet_type'] ?? null) : null,
+                    'amount' => $slot->price * $data['guests'],
+                    'slip_path' => $slipPath,
+                    'cancellation_policy_snapshot' => $this->policyText(),
+                    'cancellation_accepted_at' => now(),
+                    'consent_at' => now(),
+                    'source' => 'workspace',
+                ]);
+            });
+        } catch (\Throwable $e) {
+            if ($slipPath) {
+                Storage::disk('local')->delete($slipPath);
+            }
+            throw $e;
+        }
+
+        return redirect()->route('reserve.done')->with('booking_id', $booking->id);
+    }
+
+    public function done(Request $request): View|RedirectResponse
+    {
+        $booking = Booking::with(['area', 'timeSlot'])->find($request->session()->get('booking_id'));
+        if (! $booking) {
+            return redirect()->route('reserve');
+        }
+        // Keep the summary visible if the visitor refreshes once.
+        $request->session()->keep('booking_id');
+
+        return view('pages.reserve-done', [
+            'booking' => $booking,
+            'paymentNote' => localized(Setting::get('booking', 'payment_note')),
+        ]);
+    }
+
+    private function parseDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+        $date = Carbon::createFromFormat('Y-m-d', $value);
+
+        return $date && $date->format('Y-m-d') === $value ? $date->startOfDay() : null;
+    }
+
+    private function policyText(): string
+    {
+        return localized(Setting::get('booking', 'cancellation_policy'));
+    }
+
+    /** Ties the visitor's acceptance to the exact policy text they were shown. */
+    private function policyHash(): string
+    {
+        return hash('sha256', $this->policyText());
+    }
+
+    private function newCode(Carbon $date): string
+    {
+        do {
+            // No 0/O or 1/I so the code is easy to read out over the phone.
+            $suffix = collect(range(1, 5))->map(fn () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[random_int(0, 31)])->implode('');
+            $code = 'WS-'.$date->format('ymd').'-'.$suffix;
+        } while (Booking::where('code', $code)->exists());
+
+        return $code;
+    }
+}

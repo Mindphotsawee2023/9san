@@ -1,0 +1,42 @@
+@extends('layouts.site', ['title' => __('ส่งคำขอแล้ว')])
+
+@php $isInterest = $registration->status === 'waitlist'; @endphp
+
+@section('content')
+    <section class="section">
+        <div class="container-site done-wrap">
+            <div class="done-card">
+                <span class="done-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </span>
+                <h1>{{ $isInterest ? __('ได้รับความสนใจของคุณแล้ว') : __('ส่งคำขอสมัครเรียนเรียบร้อยแล้ว') }}</h1>
+                <p>{{ $isInterest ? __('เจ้าของสวนจะติดต่อกลับเมื่อเปิดรอบเรียนใหม่') : __('ผู้จัดจะติดต่อกลับเพื่อยืนยันที่นั่ง กรุณาเก็บรหัสไว้') }}</p>
+
+                <div class="done-code">
+                    <small>{{ __('รหัสคำขอ') }}</small>
+                    <strong>{{ $registration->code }}</strong>
+                </div>
+
+                <dl class="done-list">
+                    <div><dt>{{ __('หลักสูตร') }}</dt><dd>{{ $registration->course?->title }}</dd></div>
+                    @if ($registration->session)
+                        <div><dt>{{ __('วันที่') }}</dt><dd>{{ display_date($registration->session->date) }}</dd></div>
+                        <div><dt>{{ __('เวลา') }}</dt><dd>{{ $registration->session->timeRange() }}</dd></div>
+                    @endif
+                    @if ($registration->payment_required)
+                        <div><dt>{{ __('ค่าเรียน') }}</dt><dd><strong>{{ number_format($registration->amount) }} {{ __('บาท') }}</strong></dd></div>
+                        <div><dt>{{ __('การชำระเงิน') }}</dt><dd><span class="status-chip" data-state="pending">{{ __('รอตรวจสอบสลิป') }}</span></dd></div>
+                    @endif
+                    <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="pending">{{ $isInterest ? __('แจ้งความสนใจ') : __('รอผู้จัดยืนยัน') }}</span></dd></div>
+                </dl>
+
+                @include('partials.keep-code', ['ticket' => \App\Support\Ticket::fromRegistration($registration), 'phone' => $registration->phone])
+
+                <div class="invite-actions">
+                    <a class="btn btn-primary" href="{{ route('courses') }}">{{ __('ดูคอร์สอื่น') }}</a>
+                    <a class="btn btn-outline" href="{{ route('home') }}">{{ __('กลับหน้าแรก') }}</a>
+                </div>
+            </div>
+        </div>
+    </section>
+@endsection

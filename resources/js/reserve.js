@@ -1,0 +1,145 @@
+// Booking form: keeps area status, open slots and the price summary in step with
+// the chosen date and area. The server re-checks everything on submit.
+
+export function initReserve() {
+    const form = document.getElementById('reserve-form');
+    if (!form) return;
+
+    const t = form.dataset;
+    const dateInput = form.querySelector('#date');
+    const guests = form.querySelector('#guests');
+    const dayStatus = form.querySelector('[data-day-status]');
+    const areaInputs = [...form.querySelectorAll('input[name="area_id"]')];
+    const slotInputs = [...form.querySelectorAll('input[name="time_slot_id"]')];
+    const quickDates = [...form.querySelectorAll('[data-date]')];
+    const petFields = form.querySelector('[data-pet-fields]');
+    const petCount = form.querySelector('#pet_count');
+    const sums = (key) => document.querySelectorAll(`[data-sum="${key}"]`);
+
+    const money = new Intl.NumberFormat(t.locale);
+    const longDate = new Intl.DateTimeFormat(t.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const shortDate = new Intl.DateTimeFormat(t.locale, { weekday: 'long', day: 'numeric', month: 'long' });
+    const parseDay = (value) => new Date(`${value}T00:00:00`);
+
+    let data = null; // last availability response
+    let request = 0;
+
+    const selectedArea = () => areaInputs.find((input) => input.checked);
+    const selectedSlot = () => slotInputs.find((input) => input.checked);
+
+    function setText(nodes, text) {
+        nodes.forEach((node) => (node.textContent = text));
+    }
+
+    function renderAreaStatus() {
+        if (!data) return;
+        areaInputs.forEach((input) => {
+            const info = data.areas[input.value];
+            const chip = form.querySelector(`[data-area-status="${input.value}"]`);
+            if (!info || !chip) return;
+            const open = Object.values(info.slots).filter(Boolean).length;
+            chip.dataset.state = info.reason ? 'closed' : open ? 'open' : 'full';
+            chip.textContent = info.reason || (open ? t.textOpen.replace(':count', open) : t.textFull);
+        });
+        setText(document.querySelectorAll('[data-status-date]'), shortDate.format(parseDay(data.date)));
+    }
+
+    function renderSlots() {
+        const area = selectedArea();
+        const info = area && data ? data.areas[area.value] : null;
+
+        slotInputs.forEach((input) => {
+            const open = info ? Boolean(info.slots[input.value]) : true;
+            input.disabled = !open;
+            if (!open && input.checked) input.checked = false;
+        });
+
+        if (!area) {
+            dayStatus.textContent = t.textPickArea;
+            dayStatus.dataset.state = '';
+        } else if (info?.reason) {
+            dayStatus.textContent = info.reason;
+            dayStatus.dataset.state = 'closed';
+        } else if (info && !Object.values(info.slots).some(Boolean)) {
+            dayStatus.textContent = t.textNoSlot;
+            dayStatus.dataset.state = 'closed';
+        } else {
+            dayStatus.textContent = t.textSlotOpen;
+            dayStatus.dataset.state = 'open';
+        }
+    }
+
+    function renderGuests() {
+        const max = Number(selectedArea()?.dataset.capacity || guests.dataset.max);
+        [...guests.options].forEach((option) => {
+            option.disabled = Number(option.value) > max;
+        });
+        if (Number(guests.value) > max) guests.value = String(max);
+    }
+
+    function renderSummary() {
+        const area = selectedArea();
+        const slot = selectedSlot();
+        const count = Number(guests.value);
+
+        setText(sums('area'), area?.dataset.name || '—');
+        setText(sums('date'), dateInput.value ? longDate.format(parseDay(dateInput.value)) : '—');
+        setText(sums('slot'), slot?.dataset.label || '—');
+        setText(sums('guests'), `${count} ${t.textPerson}`);
+        setText(sums('total'), slot ? `${money.format(Number(slot.dataset.price) * count)} ${t.textBaht}` : '—');
+    }
+
+    function renderAll() {
+        renderAreaStatus();
+        renderSlots();
+        renderGuests();
+        renderSummary();
+    }
+
+    async function loadAvailability() {
+        const value = dateInput.value;
+        quickDates.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.date === value)));
+        if (!value) return;
+
+        const id = ++request;
+        dayStatus.textContent = t.textLoading;
+        dayStatus.dataset.state = '';
+        try {
+            const response = await fetch(`${t.availabilityUrl}?date=${encodeURIComponent(value)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            if (!response.ok) throw new Error(String(response.status));
+            const json = await response.json();
+            if (id !== request) return; // a newer date was picked meanwhile
+            data = json;
+            renderAll();
+        } catch {
+            if (id !== request) return;
+            dayStatus.textContent = t.textError;
+            dayStatus.dataset.state = 'closed';
+        }
+    }
+
+    dateInput.addEventListener('change', loadAvailability);
+    quickDates.forEach((button) =>
+        button.addEventListener('click', () => {
+            dateInput.value = button.dataset.date;
+            loadAvailability();
+        }),
+    );
+    areaInputs.forEach((input) => input.addEventListener('change', renderAll));
+    slotInputs.forEach((input) => input.addEventListener('change', renderSummary));
+    guests.addEventListener('change', renderSummary);
+
+    form.querySelectorAll('input[name="has_pets"]').forEach((input) =>
+        input.addEventListener('change', () => {
+            const yes = form.querySelector('input[name="has_pets"]:checked')?.value === 'yes';
+            petFields.hidden = !yes;
+            petCount.required = yes;
+        }),
+    );
+
+    document.body.classList.add('has-mobile-bar');
+    renderSummary();
+    loadAvailability();
+}

@@ -1,0 +1,169 @@
+// Small enhancements for the gallery, contact and feedback pages.
+// Every page still works without JavaScript; these only make it nicer.
+
+export function initGallery() {
+    const gallery = document.querySelector('[data-gallery]');
+    if (!gallery) return;
+
+    const items = [...gallery.querySelectorAll('.gallery-item')];
+    const chips = [...gallery.querySelectorAll('[data-filter]')];
+    const dialog = gallery.querySelector('[data-lightbox]');
+    const image = dialog.querySelector('[data-lightbox-image]');
+    const title = dialog.querySelector('[data-lightbox-title]');
+    const caption = dialog.querySelector('[data-lightbox-caption]');
+    const count = dialog.querySelector('[data-lightbox-count]');
+    const download = dialog.querySelector('[data-lightbox-download]');
+    let visible = items;
+    let current = 0;
+    let opener = null;
+
+    // ---- filters
+    chips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const key = chip.dataset.filter;
+            chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+            items.forEach((item) => {
+                item.hidden = key !== 'all' && item.dataset.group !== key;
+            });
+            visible = items.filter((item) => !item.hidden);
+            gallery.classList.toggle('is-filtered', key !== 'all');
+        });
+    });
+
+    // ---- lightbox
+    const show = (index) => {
+        current = (index + visible.length) % visible.length;
+        const link = visible[current].querySelector('[data-photo]');
+        image.src = link.href;
+        image.alt = link.dataset.title;
+        title.textContent = link.dataset.title;
+        caption.textContent = link.dataset.caption || '';
+        caption.hidden = !link.dataset.caption;
+        count.textContent = gallery.dataset.textCount
+            .replace(':index', current + 1)
+            .replace(':total', visible.length);
+        download.href = link.href;
+        download.download = link.href.split('/').pop();
+        dialog.classList.toggle('is-single', visible.length < 2);
+    };
+
+    items.forEach((item) => {
+        item.querySelector('[data-photo]').addEventListener('click', (event) => {
+            event.preventDefault();
+            opener = event.currentTarget;
+            show(visible.indexOf(item));
+            dialog.showModal();
+        });
+    });
+
+    const close = () => dialog.close();
+    dialog.addEventListener('close', () => {
+        image.removeAttribute('src');
+        opener?.focus();
+    });
+    dialog.querySelector('[data-lightbox-close]').addEventListener('click', close);
+    dialog.querySelector('[data-lightbox-prev]').addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-lightbox-next]').addEventListener('click', () => show(current + 1));
+    // A click on the dark area around the photo closes it.
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.classList.contains('lightbox-stage')) close();
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') show(current - 1);
+        if (event.key === 'ArrowRight') show(current + 1);
+    });
+
+    // Swipe left / right on touch screens.
+    let startX = null;
+    image.addEventListener('pointerdown', (event) => {
+        startX = event.clientX;
+    });
+    image.addEventListener('pointerup', (event) => {
+        if (startX === null) return;
+        const distance = event.clientX - startX;
+        startX = null;
+        if (Math.abs(distance) > 50) show(current + (distance < 0 ? 1 : -1));
+    });
+}
+
+export function initCopyButtons() {
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+        const label = button.textContent;
+        button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(button.dataset.copy);
+                button.textContent = button.dataset.copied;
+                setTimeout(() => {
+                    button.textContent = label;
+                }, 2000);
+            } catch {
+                // Clipboard blocked: the text is still visible to copy by hand.
+            }
+        });
+    });
+}
+
+export function initFeedbackForm() {
+    const form = document.querySelector('[data-feedback-form]');
+    if (!form) {
+        document.getElementById('feedback-thanks')?.focus();
+        return;
+    }
+
+    // Star rating: show the meaning of the chosen star and allow clearing it.
+    const rating = form.querySelector('[data-rating]');
+    const text = form.querySelector('[data-rating-text]');
+    const clear = form.querySelector('[data-rating-clear]');
+    const renderRating = () => {
+        const checked = rating.querySelector('input:checked');
+        const label = checked?.value ? rating.querySelector(`label[for="${checked.id}"]`) : null;
+        text.textContent = label ? label.dataset.label : text.dataset.empty;
+        clear.hidden = !label;
+    };
+    rating.addEventListener('change', renderRating);
+    clear.addEventListener('click', () => {
+        rating.querySelector('#rating-none').checked = true;
+        renderRating();
+    });
+    renderRating();
+
+    // Character counter for the message.
+    const message = form.querySelector('[data-counter]');
+    const output = form.querySelector('[data-counter-output]');
+    const renderCount = () => {
+        output.textContent = `${message.value.length.toLocaleString()} / ${Number(message.maxLength).toLocaleString()}`;
+    };
+    message.addEventListener('input', renderCount);
+    renderCount();
+}
+
+// Home hero counters: count up from zero once, when they come into view.
+// The page already shows the final numbers, so without JavaScript nothing is lost.
+export function initCountUp() {
+    const numbers = [...document.querySelectorAll('[data-count-to]')];
+    if (!numbers.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const format = new Intl.NumberFormat('en-US');
+    const run = (el) => {
+        const target = Number(el.dataset.countTo) || 0;
+        const duration = 1400;
+        const start = performance.now();
+        const step = (now) => {
+            const t = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = format.format(Math.round(target * eased));
+            if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            run(entry.target);
+        });
+    }, { threshold: 0.6 });
+
+    numbers.forEach((el) => observer.observe(el));
+}

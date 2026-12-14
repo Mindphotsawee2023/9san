@@ -1,0 +1,44 @@
+<?php
+
+use App\Http\Controllers\Admin\DisplayPreferenceController;
+use App\Http\Controllers\Admin\SlipController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LookupController;
+use App\Http\Controllers\ReserveController;
+use App\Http\Controllers\StoryController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', HomeController::class)->name('home');
+
+Route::get('/reserve', [ReserveController::class, 'index'])->name('reserve');
+Route::get('/reserve/availability', [ReserveController::class, 'availability'])->name('reserve.availability');
+Route::post('/reserve', [ReserveController::class, 'store'])->middleware('throttle:10,1')->name('reserve.store');
+Route::get('/reserve/done', [ReserveController::class, 'done'])->name('reserve.done');
+
+Route::get('/my-bookings', [LookupController::class, 'index'])->name('lookup');
+Route::post('/my-bookings', [LookupController::class, 'search'])->middleware('throttle:10,1')->name('lookup.search');
+Route::post('/my-bookings/status', [LookupController::class, 'status'])->middleware('throttle:30,1')->name('lookup.status');
+
+Route::get('/courses', [CourseController::class, 'index'])->name('courses');
+Route::get('/courses/registered', [CourseController::class, 'registered'])->name('courses.registered');
+Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('courses.show');
+Route::post('/courses/{course:slug}/register', [CourseController::class, 'register'])->middleware('throttle:10,1')->name('courses.register');
+Route::post('/courses/{course:slug}/interest', [CourseController::class, 'interest'])->middleware('throttle:10,1')->name('courses.interest');
+
+Route::get('/admin/slips/bookings/{booking}', [SlipController::class, 'booking'])->name('admin.slips.booking');
+Route::get('/admin/slips/registrations/{registration}', [SlipController::class, 'registration'])->name('admin.slips.registration');
+Route::post('/admin/display-preferences', [DisplayPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('admin.display.update');
+
+Route::get('/gallery', GalleryController::class)->name('gallery');
+
+Route::get('/stories', [StoryController::class, 'index'])->name('stories');
+Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('story')->name('stories.show');
+
+Route::get('/contact', ContactController::class)->name('contact');
+
+Route::get('/feedback', [FeedbackController::class, 'create'])->name('feedback');
+Route::post('/feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');

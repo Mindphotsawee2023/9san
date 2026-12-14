@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moments V5 · แผนผังฐานข้อมูล (ช่วงที่ 2 · ฉบับร่างรออนุมัติ)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Mitr:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--brown:#3a2419;--green:#2d5845;--gold:#c19b5c;--sand:#f5f1e8;--ink:#22352b;--muted:#5f6f64;--line:#e2dccd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sand);color:var(--ink);font:16px/1.7 'IBM Plex Sans Thai',system-ui,sans-serif}
+header{background:var(--brown);color:#fff6ea;padding:28px clamp(16px,4vw,48px)}
+header h1{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 6px;font-size:clamp(22px,3vw,32px)}
+header p{margin:0;color:#e9dcc7}
+main{max-width:1200px;margin:0 auto;padding:24px clamp(12px,3vw,32px) 64px}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);margin:0 0 20px}
+h2{font-family:Mitr,sans-serif;font-weight:500;color:var(--green);margin:0 0 12px;font-size:22px}
+h3{margin:22px 0 8px;font-size:17px;color:var(--brown)}
+.diagram{overflow-x:auto;background:#fbfaf6;border:1px solid var(--line);border-radius:14px;padding:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #eee6d6;vertical-align:top}
+th{background:#f3eee2;color:#4a3a2a;font-weight:600}
+code{background:#f3eee2;border-radius:6px;padding:1px 6px;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:#e3efe6;color:#1e4132;margin-left:6px}
+.tag.tr{background:#f1e2c4;color:#6b4c1c}
+.q{background:#fff7e6;border:1px solid #ead7b0;border-radius:14px;padding:14px 18px;margin:10px 0}
+.q b{color:#6b4c1c}
+ul{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Moments V5 · แผนผังฐานข้อมูล</h1>
+  <p>ช่วงที่ 2 · ฉบับร่างรออนุมัติ · ยังไม่ได้สร้างตารางจริง · อ้างอิงข้อมูลทุกส่วนจากระบบ V455</p>
+</header>
+<main>
+
+<section>
+  <h2>สรุปภาพรวม</h2>
+  <ul>
+    <li><b>23 ตาราง</b> แบ่งเป็น 6 กลุ่ม: ผู้ใช้ · ตั้งค่า/เนื้อหาหน้าเว็บ · จองพื้นที่ · คอร์สเรียน · เรื่องเล่า/รูปภาพ · ข้อเสนอแนะ/สถิติ</li>
+    <li>ช่องที่มีป้าย <span class="tag tr">3 ภาษา</span> เก็บ TH / EN / 中文 ในช่องเดียว (รูปแบบ JSON) เช่น <code>{"th":"ศาลากลางน้ำ","en":"Pond pavilion"}</code></li>
+    <li>รูปภาพและสลิปเก็บเป็นไฟล์ในโฟลเดอร์ <code>storage</code> ฐานข้อมูลเก็บแค่ที่อยู่ไฟล์ (ระบบเดิมเก็บรูปเป็นข้อความ base64 ทำให้ข้อมูลใหญ่และช้า) สลิปโอนเงินอยู่ในโฟลเดอร์ส่วนตัว เปิดได้เฉพาะผู้ดูแล</li>
+    <li>รายการจองเก็บ <b>ยอดเงินและเงื่อนไขการยกเลิก ณ วันที่จอง</b> ไว้ในรายการ เพื่อให้รายงานย้อนหลังและ dashboard ไม่เปลี่ยนเมื่อแก้ราคา</li>
+  </ul>
+</section>
+
+<section>
+  <h2>แผนผังความสัมพันธ์ (ER diagram)</h2>
+  <div class="diagram"><pre class="mermaid">
+erDiagram
+  users ||--o{ bookings : "ยืนยัน/แก้ไข"
+  areas ||--o{ area_images : "มีรูป (สูงสุด 8)"
+  areas ||--o{ bookings : "ถูกจอง"
+  time_slots ||--o{ bookings : "ช่วงเวลา"
+  bookings ||--o{ booking_service : "บริการเสริม"
+  services ||--o{ booking_service : "เชื่อม"
+  courses ||--o{ course_sessions : "มีรอบเรียน"
+  courses ||--o{ course_agenda_items : "กำหนดการรายช่วง"
+  courses ||--o{ course_samples : "ไฟล์/วิดีโอตัวอย่าง"
+  courses ||--o{ course_instructor : "เชื่อม"
+  instructors ||--o{ course_instructor : "สอน"
+  course_sessions ||--o{ course_registrations : "ผู้สมัคร"
+  photo_topics ||--o{ photos : "หัวข้อรูป"
+  areas ||--o{ photos : "รูปของพื้นที่ (ถ้ามี)"
+
+  users {
+    bigint id PK
+    string name
+    string username UK
+    string email UK
+    string password
+    enum role "owner|staff"
+  }
+  areas {
+    bigint id PK
+    string code UK "w1, w2 …"
+    json name "3 ภาษา"
+    json description "3 ภาษา"
+    tinyint capacity
+    bool is_active
+    datetime archived_at
+    string legacy_code
+    int sort_order
+  }
+  time_slots {
+    bigint id PK
+    string code UK "h09 … morning, full"
+    time start_time
+    time end_time
+    tinyint hours
+    bool is_active
+  }
+  bookings {
+    bigint id PK
+    string code UK "WS-…"
+    bigint area_id FK
+    bigint time_slot_id FK
+    date date
+    tinyint guests
+    tinyint actual_guests
+    string customer_name
+    string phone
+    text note
+    tinyint pet_count
+    string pet_type
+    decimal amount
+    enum payment_status
+    string slip_path
+    enum status
+    text cancellation_policy_snapshot
+    string source "workspace|legacy"
+  }
+  services {
+    bigint id PK
+    json name
+    enum type "free|paid"
+    decimal price
+    string unit
+    bool is_active
+  }
+  courses {
+    bigint id PK
+    json title
+    string audience
+    decimal hours
+    int capacity
+    decimal price
+    enum badge
+    bool is_published
+  }
+  course_sessions {
+    bigint id PK
+    bigint course_id FK
+    date date
+    time start_time
+    time end_time
+    int capacity
+    bool is_active
+  }
+  course_registrations {
+    bigint id PK
+    string code UK "CB-…"
+    bigint course_session_id FK
+    string name
+    string phone
+    decimal amount
+    enum payment_status
+    string slip_path
+    enum status
+  }
+  instructors {
+    bigint id PK
+    string name
+    string position
+    string portrait_path
+  }
+  photos {
+    bigint id PK
+    bigint photo_topic_id FK
+    bigint area_id FK
+    json title
+    string path
+    bool is_cover
+  }
+  </pre></div>
+  <p style="font-size:14px;color:var(--muted)">แผนผังแสดงเฉพาะตารางที่มีความสัมพันธ์กันและคอลัมน์สำคัญ รายละเอียดทุกคอลัมน์อยู่ในตารางด้านล่าง ส่วนตาราง <code>settings</code>, <code>closed_dates</code>, <code>stories</code>, <code>service_purposes</code>, <code>course_menu_items</code>, <code>feedback</code>, <code>page_visits</code> เป็นตารางเดี่ยว ไม่เชื่อมกับตารางอื่น</p>
+</section>
+
+<section>
+  <h2>รายละเอียดแต่ละตาราง</h2>
+
+  <h3>1. ผู้ใช้และสิทธิ์</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>users</code></td><td>name, username, email, password, <b>role</b> (owner = เจ้าของสวน เห็นทุกอย่าง / staff = พนักงาน)</td><td>เดิมมีรหัสผ่านเดียว ไม่มีบัญชีผู้ใช้</td></tr>
+  </tbody></table></div>
+
+  <h3>2. ตั้งค่าและเนื้อหาหน้าเว็บ</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>settings</code></td><td>group, key, value (JSON) — กลุ่ม: <i>site</i> (ชื่อสวน โลโก้ เวลาเปิด) · <i>contact</i> (LINE โทร แผนที่ เส้นทาง) · <i>pages</i> (หัวข้อ/คำแนะนำทุกเมนู) · <i>owner_welcome</i> (สารจากเจ้าของสวน ภาพ ลายเซ็น ข้อความเชิญชวน) · <i>purpose</i> (หัวข้อ/เกริ่น/สรุป) · <i>booking</i> (วันเปิด ราคา 1/3/6 ชม. คำแนะนำชำระเงิน เงื่อนไขยกเลิก) · <i>course_location</i> <span class="tag tr">3 ภาษา</span></td><td><code>config.json</code> ทั้งก้อน + ตั้งค่าระบบจองพื้นที่</td></tr>
+    <tr><td><code>service_purposes</code></td><td>title, description <span class="tag tr">3 ภาษา</span>, image_path, is_active, sort_order</td><td>servicePurpose.items</td></tr>
+    <tr><td><code>closed_dates</code></td><td>date, time_slot_id (ว่าง = ปิดทั้งวัน), area_id (ว่าง = ปิดทุกพื้นที่), reason, created_by</td><td>closedDates ทั้งระบบเดิมและระบบจองพื้นที่ (รวมเป็นชุดเดียว)</td></tr>
+  </tbody></table></div>
+
+  <h3>3. จองพื้นที่ทำงาน</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>areas</code></td><td>code, name, description <span class="tag tr">3 ภาษา</span>, capacity (1–10), is_active, archived_at (เก็บเข้าคลังแทนการลบ), legacy_code, sort_order</td><td>workspace areas (w1–w4) + areas ระบบเดิม (pond-pavilion)</td></tr>
+    <tr><td><code>area_images</code></td><td>area_id, path, sort_order (สูงสุด 8 รูป/พื้นที่)</td><td>areas[].images</td></tr>
+    <tr><td><code>time_slots</code></td><td>code, label <span class="tag tr">3 ภาษา</span>, start_time, end_time, hours, price, is_active — 9 ช่วงเดิม: 09–10 … 15–16, เช้า 09–12, บ่าย 13–16, เต็มวัน 09–16 (พัก 12–13)</td><td>slots (ฝังในโค้ด) → แก้ได้จากหลังบ้าน</td></tr>
+    <tr><td><code>services</code></td><td>name, description <span class="tag tr">3 ภาษา</span>, type (free/paid), price, unit, is_active, sort_order</td><td>settings.services</td></tr>
+    <tr><td><code>bookings</code></td><td>code (WS-…), area_id, time_slot_id, date, guests, actual_guests, customer_name, phone, note, pet_count, pet_type, amount, payment_status (unverified/verified), slip_path, status (pending/confirmed/completed/cancelled), cancellation_policy_snapshot, cancellation_accepted_at, consent_at, confirmed_by (user), completed_at, source (workspace/legacy), legacy_slot</td><td>workspace bookings + รายการจองเดิม (booking/*.json)</td></tr>
+    <tr><td><code>booking_service</code></td><td>booking_id, service_id, quantity, unit_price</td><td>ใหม่ (เดิมแสดงบริการแต่ไม่ได้ผูกกับการจอง)</td></tr>
+  </tbody></table></div>
+
+  <h3>4. คอร์สเรียน</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>courses</code></td><td>title, description, outline <span class="tag tr">3 ภาษา</span>, audience, hours, capacity, price, badge (none/new/free), free_badge_bg, free_badge_text, image_path, venue, lat, lng, bank_name, bank_holder, bank_account, payment_qr_url, is_published, sort_order</td><td>courses[]</td></tr>
+    <tr><td><code>course_agenda_items</code></td><td>course_id, start_time, end_time, activity, sort_order</td><td>กำหนดการเรียนรายช่วงเวลา</td></tr>
+    <tr><td><code>course_samples</code></td><td>course_id, kind (file/video), title, file_path, video_url, filename, mime, sort_order (สูงสุด 12)</td><td>courses[].samples</td></tr>
+    <tr><td><code>instructors</code></td><td>name, position, background, skills, portrait_path, certificate_path</td><td>instructors[]</td></tr>
+    <tr><td><code>course_instructor</code></td><td>course_id, instructor_id, is_primary</td><td>courses[].instructorIds</td></tr>
+    <tr><td><code>course_sessions</code></td><td>course_id, date, start_time, end_time, capacity, is_active</td><td>courseSessions[]</td></tr>
+    <tr><td><code>course_registrations</code></td><td>code (CB-…), course_session_id, name, phone, line_id, amount, payment_required, payment_status (not_required/pending/verified/rejected), slip_path, payment_checked_at, public_name_consent, status (pending/confirmed/cancelled/completed), consent_at, completed_at</td><td>course-booking/*.json + payment-slip</td></tr>
+    <tr><td><code>course_menu_items</code></td><td>key (water, soda, …), group (equipment/refreshment), title, description <span class="tag tr">3 ภาษา</span>, price, image_path, sort_order</td><td>courseMenuItems (9 รายการ)</td></tr>
+  </tbody></table></div>
+
+  <h3>5. เรื่องเล่าและรูปภาพ</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>stories</code></td><td>title, intro, body <span class="tag tr">3 ภาษา</span>, image_path, publish_date, is_published</td><td>stories[]</td></tr>
+    <tr><td><code>photo_topics</code></td><td>name <span class="tag tr">3 ภาษา</span>, sort_order</td><td>photoGroups[]</td></tr>
+    <tr><td><code>photos</code></td><td>photo_topic_id, area_id, title, caption <span class="tag tr">3 ภาษา</span>, path, is_cover, sort_order</td><td>gallery[]</td></tr>
+  </tbody></table></div>
+
+  <h3>6. ข้อเสนอแนะและสถิติ</h3>
+  <div class="scroll"><table><thead><tr><th style="width:22%">ตาราง</th><th style="width:48%">คอลัมน์หลัก</th><th style="width:30%">มาจาก V455</th></tr></thead><tbody>
+    <tr><td><code>feedback</code></td><td>visit_status (visited/considering), topic, rating (1–5), message, name, created_at</td><td>feedback/*.json</td></tr>
+    <tr><td><code>page_visits</code></td><td>visitor_hash, visited_on (นับ 1 เบราว์เซอร์/วัน)</td><td>visit/* ใช้กับหน้า "สวนของเราในวันนี้" และ dashboard</td></tr>
+  </tbody></table></div>
+  <p style="font-size:14px;color:var(--muted)">ตารางระบบของ Laravel ที่มีอยู่แล้ว (sessions, cache, jobs, password_reset_tokens) ไม่นับรวม</p>
+</section>
+
+<section>
+  <h2>ข้อตัดสินใจ (ยืนยันแล้ว 13 ธ.ค. 2026)</h2>
+  <div class="q"><b>1. รายการจอง:</b> รวมเป็นตารางเดียว <code>bookings</code> รายการจากระบบเดิมระบุ source = legacy</div>
+  <div class="q"><b>2. หลายภาษา:</b> ใช้ <code>spatie/laravel-translatable</code> เก็บ ไทย/อังกฤษ/จีน ในคอลัมน์เดียว ถ้าภาษาใดว่างจะแสดงภาษาไทยแทน</div>
+  <div class="q"><b>3. สิทธิ์พนักงาน (staff):</b> ยืนยันการจอง อ่านคำขอ (คำขอเรียน/ข้อเสนอแนะ) และตรวจสอบสลิปได้ ส่วนรายได้ การตั้งค่า และการสำรองข้อมูลเป็นของเจ้าของสวน (owner) เท่านั้น</div>
+  <div class="q"><b>4. ช่วงเวลาจอง:</b> เจ้าของสวน/admin เพิ่ม แก้ไข และตั้งราคาช่วงเวลาได้ เปิด/ปิดช่วงเวลาได้ทันที (is_active) และปิดล่วงหน้าเฉพาะวันได้ทั้งวัน รายช่วงเวลา หรือรายพื้นที่ (<code>closed_dates</code>)</div>
+</section>
+</main>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:true,theme:'base',er:{useMaxWidth:false},themeVariables:{primaryColor:'#f5f1e8',primaryBorderColor:'#2d5845',lineColor:'#8f5f31',fontFamily:'IBM Plex Sans Thai, sans-serif'}});
+</script>
+</body>
+</html>
