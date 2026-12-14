@@ -3,7 +3,7 @@
 @section('content')
     <article class="story-reader app-reader">
         <header class="story-reader-head">
-            <div class="container-site story-narrow">
+            <div class="container-site story-narrow app-layout-head">
                 <a class="hero-link" href="{{ route('apps') }}">← {{ __('แอปทั้งหมด') }}</a>
                 <h1>{{ $app->title }}</h1>
                 @if (filled($app->summary))
@@ -17,14 +17,82 @@
             </div>
         </header>
 
-        <div class="container-site story-narrow story-content" data-protect>
+        <div class="container-site story-narrow app-layout">
             @php
                 $link = safe_url($app->link_url);
                 $scope = $app->scopeItems();
                 $manual = $app->manualParagraphs();
                 $hasPdf = $app->hasManualPdf();
+                $versions = $app->versionHistory();
+                $latest = $versions[0] ?? null;
             @endphp
 
+            {{-- Stats panel: beside the content on wide screens, above it on smaller ones. --}}
+            <aside class="app-side">
+                <section class="app-panel" aria-labelledby="app-stats-title">
+                    <h2 class="app-panel-head" id="app-stats-title">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        {{ __('ข้อมูลและสถิติ') }}
+                    </h2>
+                    <dl class="app-facts">
+                        <div>
+                            <dt>{{ __('จำนวนเข้าชม') }}</dt>
+                            <dd>{{ number_format($app->view_count) }} {{ __('ครั้ง') }}</dd>
+                        </div>
+                        @if ($hasPdf)
+                            <div>
+                                <dt>{{ __('ดาวน์โหลดคู่มือ') }}</dt>
+                                <dd>{{ number_format($app->download_count) }} {{ __('ครั้ง') }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt>{{ __('เวอร์ชันล่าสุด') }}</dt>
+                            <dd>
+                                @if ($latest)
+                                    <span class="app-version" lang="en">v{{ ltrim($latest['version'], 'vV') }}</span>
+                                @else
+                                    <span class="app-fact-empty">{{ __('ยังไม่ระบุ') }}</span>
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>{{ __('อัปเวอร์ชันล่าสุด') }}</dt>
+                            <dd>
+                                @if ($latest)
+                                    <time datetime="{{ $latest['date']->toDateString() }}">{{ display_date($latest['date'], 'j M') }}</time>
+                                @else
+                                    <span class="app-fact-empty">—</span>
+                                @endif
+                            </dd>
+                        </div>
+                    </dl>
+
+                    @if ($versions)
+                        <div class="app-history">
+                            <h3 id="app-history-title">{{ __('ประวัติเวอร์ชัน') }} <span>({{ __('อัปเดตแล้ว :count ครั้ง', ['count' => number_format(count($versions))]) }})</span></h3>
+                            {{-- More than five entries scroll inside the box (height set in resources/js/pages.js). --}}
+                            @php($scrolls = count($versions) > 5)
+                            <div @class(['app-history-list', 'is-scrollable' => $scrolls]) data-history {!! $scrolls ? 'tabindex="0" role="region" aria-labelledby="app-history-title"' : '' !!}>
+                                <ol class="app-timeline">
+                                    @foreach ($versions as $entry)
+                                        <li>
+                                            <span class="app-timeline-head">
+                                                <b lang="en">v{{ ltrim($entry['version'], 'vV') }}</b>
+                                                <time datetime="{{ $entry['date']->toDateString() }}">{{ display_date($entry['date'], 'j M') }}</time>
+                                            </span>
+                                            @if ($entry['note'] !== '')
+                                                <span class="app-timeline-note">{{ $entry['note'] }}</span>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ol>
+                            </div>
+                        </div>
+                    @endif
+                </section>
+            </aside>
+
+            <div class="app-main">
             @if ($link || $hasPdf)
                 <div class="app-actions">
                     @if ($link)
@@ -32,12 +100,14 @@
                     @endif
                     @if ($hasPdf)
                         <a class="btn btn-outline" href="#app-pdf-title">{{ __('อ่านคู่มือ (PDF)') }}</a>
+                        <a class="btn btn-outline" href="{{ route('apps.manual.download', $app) }}">{{ __('ดาวน์โหลดคู่มือ (PDF)') }}</a>
                     @endif
                 </div>
             @endif
 
             @if ($app->screenshots)
-                <section class="app-section" aria-labelledby="app-shots-title">
+                {{-- Only the screenshots are copy-protected (resources/js/protect.js). --}}
+                <section class="app-section" aria-labelledby="app-shots-title" data-protect>
                     <h2 id="app-shots-title">{{ __('ผลลัพธ์ของโปรแกรม') }}</h2>
                     <div data-gallery data-text-count="{{ __('ภาพที่ :index จาก :total') }}">
                         <ul class="app-shots">
@@ -88,6 +158,9 @@
                         <noscript><p class="pdf-status">{{ __('เปิด JavaScript เพื่ออ่านคู่มือ') }}</p></noscript>
                         <div class="pdf-pages" data-pdf-pages></div>
                     </div>
+                    <p class="app-actions pdf-download">
+                        <a class="btn btn-primary" href="{{ route('apps.manual.download', $app) }}">{{ __('ดาวน์โหลดคู่มือ (PDF)') }}</a>
+                    </p>
                     <p class="app-copyright">{{ __('© PI_Worldwide สงวนลิขสิทธิ์ ห้ามคัดลอกหรือนำไปใช้โดยไม่ได้รับอนุญาต') }}</p>
                 </section>
             @endif
@@ -102,6 +175,7 @@
                     </ul>
                 </nav>
             @endif
+            </div>
         </div>
     </article>
 @endsection

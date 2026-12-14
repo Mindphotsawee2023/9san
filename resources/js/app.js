@@ -3,7 +3,7 @@
 
 import { initReserve } from './reserve';
 import { initKeepCode, initMyBookings } from './my-bookings';
-import { initCopyButtons, initCountUp, initFeedbackForm, initGallery } from './pages';
+import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initVersionHistory } from './pages';
 import { initProtect } from './protect';
 
 const root = document.documentElement;
@@ -131,6 +131,7 @@ initCopyButtons();
 initFeedbackForm();
 initCountUp();
 initProtect();
+initVersionHistory();
 focusFormErrors();
 
 // The PDF reader is large, so it only loads on pages that show a manual.

@@ -13,7 +13,9 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -68,10 +70,10 @@ class ShowcaseAppResource extends Resource
                 TranslatableFields::make('scope', 'ขอบเขตของแอป (พิมพ์บรรทัดละ 1 ข้อ)', textarea: true, required: false, maxLength: 5000),
                 TranslatableFields::make('manual', 'คู่มือ / คำอธิบายการใช้งาน (เว้นบรรทัดว่างเพื่อขึ้นย่อหน้าใหม่)', textarea: true, required: false, maxLength: 20000),
                 Grid::make(['default' => 1, 'md' => 2])->schema([
-                    // Kept private: visitors read it in the on-page viewer, never as a download.
+                    // Stored privately; served by ShowcaseAppController for published apps only.
                     FileUpload::make('manual_pdf_path')
                         ->label('ไฟล์คู่มือ PDF (ถ้ามี)')
-                        ->helperText('แสดงบนหน้าเว็บแบบดูอย่างเดียว มีลายน้ำ ไม่มีปุ่มดาวน์โหลด')
+                        ->helperText('แสดงบนหน้าเว็บ และมีปุ่มดาวน์โหลด (ชื่อไฟล์ = ชื่อแอปภาษาอังกฤษ)')
                         ->acceptedFileTypes(['application/pdf'])
                         ->maxSize(10240)
                         ->disk('local')
@@ -83,6 +85,34 @@ class ShowcaseAppResource extends Resource
                         ->maxLength(500)
                         ->placeholder('https://'),
                 ]),
+                Section::make('ประวัติเวอร์ชัน')
+                    ->description('เพิ่ม 1 รายการทุกครั้งที่ออกเวอร์ชันใหม่ · หน้าเว็บจะแสดงจำนวนครั้งที่อัปเดต และเวอร์ชันล่าสุดพร้อมวันที่')
+                    ->schema([
+                        Repeater::make('versions')
+                            ->hiddenLabel()
+                            ->schema([
+                                TextInput::make('version')
+                                    ->label('เวอร์ชัน')
+                                    ->placeholder('เช่น 1.2')
+                                    ->required()
+                                    ->maxLength(30),
+                                DatePicker::make('date')
+                                    ->label('วันที่อัปเวอร์ชัน')
+                                    ->required()
+                                    ->native(false)
+                                    ->displayFormat('j M Y')
+                                    ->default(now()),
+                                TextInput::make('note')
+                                    ->label('สิ่งที่เปลี่ยน (ถ้ามี)')
+                                    ->maxLength(200),
+                            ])
+                            ->columns(['default' => 1, 'md' => 3])
+                            ->addActionLabel('เพิ่มเวอร์ชัน')
+                            ->reorderable(false)
+                            ->collapsible()
+                            ->itemLabel(fn (array $state) => filled($state['version'] ?? null) ? 'v'.ltrim((string) $state['version'], 'vV').' · '.($state['date'] ?? '') : null)
+                            ->defaultItems(0),
+                    ]),
                 Section::make('การแสดงผล')->schema([
                     Grid::make(['default' => 1, 'md' => 3])->schema([
                         Toggle::make('is_published')
@@ -126,6 +156,11 @@ class ShowcaseAppResource extends Resource
                     ->formatStateUsing(fn ($state) => display_date($state, 'j M'))
                     ->sortable()
                     ->visibleFrom('sm'),
+                TextColumn::make('view_count')
+                    ->label('เข้าชม / ดาวน์โหลด')
+                    ->formatStateUsing(fn (ShowcaseApp $record) => number_format($record->view_count).' / '.number_format($record->download_count))
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('is_published')
                     ->label('สถานะ')
                     ->badge()

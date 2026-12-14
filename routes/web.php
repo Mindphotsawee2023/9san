@@ -42,6 +42,7 @@ Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('s
 Route::get('/apps', [ShowcaseAppController::class, 'index'])->name('apps');
 Route::get('/apps/{showcaseApp:slug}', [ShowcaseAppController::class, 'show'])->name('apps.show');
 Route::get('/apps/{showcaseApp:slug}/manual', [ShowcaseAppController::class, 'manual'])->middleware('throttle:30,1')->name('apps.manual');
+Route::get('/apps/{showcaseApp:slug}/manual/download', [ShowcaseAppController::class, 'downloadManual'])->middleware('throttle:30,1')->name('apps.manual.download');
 
 Route::get('/contact', ContactController::class)->name('contact');
 

@@ -89,6 +89,23 @@ export function initGallery() {
     });
 }
 
+// App version history: a long list scrolls inside a box exactly five entries tall,
+// with a fade at the bottom until the end is reached. CSS keeps a fixed fallback height.
+export function initVersionHistory() {
+    document.querySelectorAll('[data-history].is-scrollable').forEach((box) => {
+        const items = box.querySelectorAll('li');
+        const fit = () => {
+            const fifth = items[4];
+            if (fifth) box.style.maxHeight = `${fifth.offsetTop + fifth.offsetHeight - items[0].offsetTop + 4}px`;
+            markEnd();
+        };
+        const markEnd = () => box.classList.toggle('is-end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+        box.addEventListener('scroll', markEnd, { passive: true });
+        window.addEventListener('resize', fit);
+        fit();
+    });
+}
+
 export function initCopyButtons() {
     document.querySelectorAll('[data-copy]').forEach((button) => {
         const label = button.textContent;

@@ -1,8 +1,8 @@
-// Deterrents for the "our apps" pages ([data-protect]): no right-click, drag or
-// long-press save on images and manual pages, and the protected content goes
-// dark while the window is in the background, on Print Screen, and when printing
-// (the print part is CSS). A determined visitor can still photograph the screen;
-// the watermark is the real protection.
+// Deterrents for the "our apps" screenshots ([data-protect]): no right-click, drag
+// or long-press save, and the images go dark while the window is in the
+// background, on Print Screen, and when printing (the print part is CSS).
+// A determined visitor can still photograph the screen; the watermark is the
+// real protection. The PDF manual is downloadable, so it is not covered.
 
 const SHIELD = 'is-shielded';
 
@@ -30,9 +30,9 @@ export function initProtect() {
         });
     });
 
-    // Ctrl/Cmd + S (save page) and P (print) on these pages.
+    // Ctrl/Cmd + S (save the page with its images).
     document.addEventListener('keydown', (event) => {
-        if ((event.ctrlKey || event.metaKey) && ['s', 'p'].includes(event.key.toLowerCase())) {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
         }
     });

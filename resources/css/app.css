@@ -2636,6 +2636,198 @@
         flex-wrap: wrap;
         gap: 0.65rem;
     }
+    /* App page: content with a stats panel on the right (wide screens) or above it. */
+    .app-layout {
+        display: grid;
+        gap: 1.75rem;
+        padding-block: 2.25rem 4rem;
+    }
+    .app-main {
+        display: grid;
+        align-content: start;
+        gap: 1.75rem;
+        min-width: 0;
+    }
+    @media (min-width: 1100px) {
+        .app-layout,
+        .app-layout-head {
+            max-width: calc(760px + 2.5rem + 320px);
+        }
+        .app-layout-head > * {
+            max-width: 760px;
+        }
+        .app-layout {
+            grid-template-columns: minmax(0, 760px) 320px;
+            column-gap: 2.5rem;
+            align-items: start;
+        }
+        .app-side {
+            grid-column: 2;
+            grid-row: 1;
+            position: sticky;
+            top: 96px;
+        }
+        .app-main {
+            grid-column: 1;
+            grid-row: 1;
+        }
+    }
+    .app-panel {
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        background: var(--surface);
+    }
+    .app-panel-head {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 0;
+        padding: 0.95rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        font-size: 1.1rem;
+    }
+    .app-panel-head svg {
+        flex: none;
+        color: var(--accent);
+    }
+    .app-facts {
+        display: grid;
+        column-gap: 1.75rem;
+        margin: 0;
+        padding: 0.25rem 1.25rem;
+    }
+    @media (min-width: 560px) and (max-width: 1099px) {
+        .app-facts {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    .app-facts > div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+    .app-facts dt {
+        font-size: 0.92rem;
+        color: var(--muted);
+    }
+    .app-facts dd {
+        margin: 0;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--heading);
+        text-align: right;
+    }
+    .app-version {
+        display: inline-block;
+        padding: 0.1rem 0.65rem;
+        border-radius: 999px;
+        background: var(--chip-bg);
+        color: var(--chip-ink);
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .app-fact-empty {
+        font-weight: 400;
+        color: var(--muted);
+    }
+    .app-history {
+        padding: 0.9rem 1.25rem 1.15rem;
+    }
+    .app-history h3 {
+        margin: 0 0 0.7rem;
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--heading);
+    }
+    .app-history h3 span {
+        font-weight: 400;
+        color: var(--muted);
+    }
+    .app-history-list.is-scrollable {
+        max-height: 17rem;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 0.35rem;
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
+    }
+    .app-history-list.is-scrollable.is-end {
+        mask-image: none;
+    }
+    .app-history-list:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+        border-radius: 8px;
+    }
+    .app-timeline {
+        margin: 0;
+        padding: 0 0 0 0.9rem;
+        list-style: none;
+        border-left: 2px solid var(--band);
+        margin-left: 0.35rem;
+    }
+    .app-timeline li {
+        position: relative;
+        display: grid;
+        gap: 0.1rem;
+        padding: 0 0 0.85rem 0.9rem;
+        font-size: 0.9rem;
+    }
+    .app-timeline li:last-child {
+        padding-bottom: 0.1rem;
+    }
+    .app-timeline li::before {
+        content: '';
+        position: absolute;
+        left: -1.33rem;
+        top: 0.4rem;
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        background: var(--surface);
+    }
+    .app-timeline li:first-child::before {
+        background: var(--accent);
+    }
+    .app-timeline-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.45rem;
+        align-items: baseline;
+    }
+    .app-timeline-head b {
+        color: var(--heading);
+    }
+    .app-timeline-head time {
+        font-size: 0.82rem;
+        color: var(--muted);
+    }
+    .app-timeline-note {
+        color: var(--text);
+        line-height: 1.55;
+    }
+    /* Card summaries on the apps list stop at five lines; the full text is on the app page. */
+    .app-grid .story-card-body {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .app-grid .story-card-body p {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+        overflow: hidden;
+        margin: 0;
+    }
+    .app-grid .story-more {
+        margin-top: auto;
+        padding-top: 0.25rem;
+    }
     .app-section {
         display: grid;
         gap: 0.9rem;
@@ -2713,6 +2905,9 @@
         border: 1px solid var(--border);
         background: color-mix(in srgb, var(--border) 40%, transparent);
     }
+    .pdf-download {
+        margin-top: 0.75rem;
+    }
     .pdf-status {
         margin: 0;
         padding: 1.5rem 0.5rem;
@@ -2733,13 +2928,13 @@
     }
 
     /* Copy deterrents for [data-protect] (see resources/js/protect.js). */
-    [data-protect] :is(img, canvas) {
+    [data-protect] img {
         user-select: none;
         -webkit-user-select: none;
         -webkit-user-drag: none;
         -webkit-touch-callout: none;
     }
-    .is-shielded [data-protect] :is(img, canvas) {
+    .is-shielded [data-protect] img {
         filter: brightness(0);
     }
 
@@ -3162,9 +3357,16 @@
     }
 }
 
-/* Printing an app page leaves out its screenshots and manual pages. */
+/* Printing an app page leaves out its screenshots; the manual prints in full. */
 @media print {
-    [data-protect] :is(img, canvas, .pdf-viewer, .app-shots) {
+    [data-protect] :is(img, .app-shots) {
         display: none !important;
+    }
+    .pdf-viewer {
+        max-height: none;
+        overflow: visible;
+    }
+    .pdf-download {
+        display: none;
     }
 }

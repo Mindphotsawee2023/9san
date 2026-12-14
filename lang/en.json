@@ -350,5 +350,15 @@
     "คู่มือ (PDF)": "Guide (PDF)",
     "กำลังโหลดคู่มือ…": "Loading the guide…",
     "เปิดคู่มือไม่สำเร็จ กรุณาลองใหม่อีกครั้ง": "The guide could not be opened. Please try again.",
-    "เปิด JavaScript เพื่ออ่านคู่มือ": "Turn on JavaScript to read the guide"
+    "เปิด JavaScript เพื่ออ่านคู่มือ": "Turn on JavaScript to read the guide",
+    "ดาวน์โหลดคู่มือ (PDF)": "Download guide (PDF)",
+    "จำนวนเข้าชม": "Views",
+    "ครั้ง": "times",
+    "ดาวน์โหลดคู่มือ": "Guide downloads",
+    "เวอร์ชันล่าสุด": "Latest version",
+    "ยังไม่ระบุ": "Not set yet",
+    "ข้อมูลและสถิติ": "Info & stats",
+    "อัปเวอร์ชันล่าสุด": "Last version update",
+    "ประวัติเวอร์ชัน": "Version history",
+    "อัปเดตแล้ว :count ครั้ง": ":count updates"
 }

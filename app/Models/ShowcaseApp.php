@@ -6,6 +6,7 @@ use App\Support\LegacyMedia;
 use App\Support\Watermark;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Translatable\HasTranslations;
@@ -35,8 +36,53 @@ class ShowcaseApp extends Model
     {
         return [
             'screenshots' => 'array',
+            'versions' => 'array',
             'is_published' => 'boolean',
+            'view_count' => 'integer',
+            'download_count' => 'integer',
         ];
+    }
+
+    /**
+     * Version history entered by the owner: [['version' => '1.2', 'date' => 'Y-m-d', 'note' => '...'], ...].
+     * Entries without a version or a valid date are ignored.
+     */
+    public function versionHistory(): array
+    {
+        $entries = [];
+        foreach (array_reverse($this->versions ?? []) as $entry) {
+            $version = trim((string) ($entry['version'] ?? ''));
+            if ($version === '' || blank($entry['date'] ?? null)) {
+                continue;
+            }
+            try {
+                $date = Carbon::parse((string) $entry['date']);
+            } catch (Throwable) {
+                continue;
+            }
+            $entries[] = ['version' => $version, 'date' => $date, 'note' => trim((string) ($entry['note'] ?? ''))];
+        }
+
+        // Newest first. The list was reversed above and usort is stable,
+        // so of two entries on the same day the one added later comes first.
+        usort($entries, fn (array $a, array $b) => $b['date'] <=> $a['date']);
+
+        return $entries;
+    }
+
+    /** The newest entry of the version history, or null. */
+    public function latestVersion(): ?array
+    {
+        return $this->versionHistory()[0] ?? null;
+    }
+
+    /** Count a page visit or a manual download without touching updated_at. */
+    public function bump(string $column): void
+    {
+        abort_unless(in_array($column, ['view_count', 'download_count'], true), 500);
+        static::query()->whereKey($this->getKey())->toBase()->increment($column);
+        $this->{$column} = (int) $this->{$column} + 1;
+        $this->syncOriginalAttribute($column);
     }
 
     public function getRouteKeyName(): string
@@ -97,6 +143,15 @@ class ShowcaseApp extends Model
     public function hasManualPdf(): bool
     {
         return filled($this->manual_pdf_path) && Storage::disk('local')->exists($this->manual_pdf_path);
+    }
+
+    /** Download name for the manual: the English title ("App Oil.pdf"), else the slug. */
+    public function manualFileName(): string
+    {
+        $name = preg_replace('/[\x00-\x1F\x7F\\\\\/:*?"<>|%]+/u', '', (string) $this->getTranslation('title', 'en', false));
+        $name = trim(preg_replace('/\s+/u', ' ', $name), ' .');
+
+        return Str::limit($name !== '' ? $name : $this->slug, 120, '').'.pdf';
     }
 
     /** Scope as a list: one item per non-empty line, leading bullets removed. */
