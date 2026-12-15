@@ -32,6 +32,8 @@ class StoreBookingRequest extends FormRequest
             'phone' => ['required', 'string', 'max:25', 'regex:/^[+\d\s()\-]{8,25}$/'],
             'note' => ['nullable', 'string', 'max:400'],
             'slip' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            // Must be one of the booked area's accounts; checked in ReserveController::store.
+            'payment_account_id' => ['nullable', 'integer'],
             'consent' => ['accepted'],
             'cancellation_accepted' => ['accepted'],
             'policy_hash' => ['required', 'string'],
@@ -52,6 +54,7 @@ class StoreBookingRequest extends FormRequest
             'phone.*' => __('กรุณากรอกเบอร์โทรให้ถูกต้อง (อย่างน้อย 8 หลัก)'),
             'note.*' => __('หมายเหตุยาวได้ไม่เกิน 400 ตัวอักษร'),
             'slip.*' => __('หลักฐานต้องเป็นภาพ JPEG, PNG หรือ WebP ขนาดไม่เกิน 4 MB'),
+            'payment_account_id.*' => __('กรุณาเลือกบัญชีที่โอนเงิน'),
             'consent.*' => __('กรุณายินยอมให้ใช้ข้อมูลเพื่อจัดการการจอง'),
             'cancellation_accepted.*' => __('กรุณาอ่านและยอมรับเงื่อนไขการยกเลิกก่อนส่งคำขอจอง'),
             'policy_hash.*' => __('กรุณาอ่านและยอมรับเงื่อนไขการยกเลิกก่อนส่งคำขอจอง'),

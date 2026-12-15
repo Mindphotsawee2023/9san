@@ -21,6 +21,9 @@
                     <div><dt>{{ __('ช่วงเวลา') }}</dt><dd>{{ $booking->timeSlot?->label }}</dd></div>
                     <div><dt>{{ __('จำนวน') }}</dt><dd>{{ $booking->guests }} {{ __('คน') }}@if ($booking->pet_count) · {{ __('สัตว์เลี้ยง :count ตัว', ['count' => $booking->pet_count]) }}@endif</dd></div>
                     <div><dt>{{ __('ค่าบริการรวม') }}</dt><dd><strong>{{ number_format($booking->amount) }} {{ __('บาท') }}</strong></dd></div>
+                    @if (filled($booking->payment_account_label))
+                        <div><dt>{{ __('โอนเข้าบัญชี') }}</dt><dd>{{ $booking->payment_account_label }}</dd></div>
+                    @endif
                     <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="pending">{{ __('รอเจ้าของสวนยืนยัน') }}</span></dd></div>
                 </dl>
 
@@ -28,6 +31,10 @@
 
                 @if (filled($paymentNote))
                     <p class="info-note">{{ $paymentNote }}</p>
+                @endif
+                {{-- Not paid yet (no slip): show the chosen account again so it can be paid later. --}}
+                @if ((float) $booking->amount > 0 && $booking->payment_status !== 'verified' && blank($booking->slip_path))
+                    @include('partials.payment-account', ['account' => $booking->paymentAccount])
                 @endif
 
                 <div class="invite-actions">

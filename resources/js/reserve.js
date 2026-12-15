@@ -87,6 +87,33 @@ export function initReserve() {
         setText(sums('slot'), slot?.dataset.label || '—');
         setText(sums('guests'), `${count} ${t.textPerson}`);
         setText(sums('total'), slot ? `${money.format(Number(slot.dataset.price) * count)} ${t.textBaht}` : '—');
+        renderAccounts();
+    }
+
+    // Payment accounts: only the chosen area's cards are shown and can be submitted.
+    // With one account it is picked for the customer. Required only when there is a price.
+    const payCards = [...form.querySelectorAll('.pay-card[data-areas]')];
+    const payHint = form.querySelector('[data-pay-hint]');
+    const payNone = form.querySelector('[data-pay-none]');
+
+    function renderAccounts() {
+        if (!payCards.length) return;
+        const area = selectedArea()?.value;
+        const slot = selectedSlot();
+        const needsPayment = !slot || Number(slot.dataset.price) * Number(guests.value) > 0;
+        const visible = payCards.filter((card) => area && card.dataset.areas.split(',').includes(area));
+
+        payCards.forEach((card) => {
+            const input = card.querySelector('input');
+            const show = visible.includes(card);
+            card.hidden = !show;
+            input.disabled = !show;
+            input.required = show && needsPayment;
+            if (!show) input.checked = false;
+        });
+        if (visible.length === 1) visible[0].querySelector('input').checked = true;
+        if (payHint) payHint.hidden = Boolean(area);
+        if (payNone) payNone.hidden = !area || visible.length > 0;
     }
 
     function renderAll() {

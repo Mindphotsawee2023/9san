@@ -29,6 +29,18 @@
 
             {{-- Stats panel: beside the content on wide screens, above it on smaller ones. --}}
             <aside class="app-side">
+                <section class="app-panel app-buy" aria-labelledby="app-price-title">
+                    <h2 class="sr-only" id="app-price-title">{{ __('ราคา') }}</h2>
+                    <p class="app-buy-price">
+                        <small>{{ __('ราคา') }}</small>
+                        <strong @class(['is-free' => $app->isFree()])>{{ $app->priceLabel() }}</strong>
+                    </p>
+                    @if ($app->canBeOrdered())
+                        <a class="btn btn-cta app-buy-btn" href="{{ route('apps.order', $app) }}">{{ __('สั่งซื้อ') }}</a>
+                        <p class="app-buy-note">{{ __('โอนเงิน แนบสลิป แล้วเราจะติดต่อกลับเพื่อส่งมอบแอป') }}</p>
+                    @endif
+                </section>
+
                 <section class="app-panel" aria-labelledby="app-stats-title">
                     <h2 class="app-panel-head" id="app-stats-title">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>

@@ -66,6 +66,11 @@ class CourseController extends Controller
         if ($paid && ! $course->acceptsPayment()) {
             throw ValidationException::withMessages(['course_session_id' => __('หลักสูตรนี้ยังไม่เปิดรับชำระเงิน กรุณาติดต่อผู้จัด')]);
         }
+        // Only an account this course offers right now.
+        $account = $paid ? $course->findOfferedPaymentAccount($data['payment_account_id'] ?? null) : null;
+        if ($paid && ! $account) {
+            throw ValidationException::withMessages(['payment_account_id' => __('กรุณาเลือกบัญชีที่โอนเงิน')]);
+        }
         if ($paid && ! $request->hasFile('slip')) {
             throw ValidationException::withMessages(['slip' => __('กรุณาแนบสลิปการโอนเงินก่อนส่งคำขอ')]);
         }
@@ -74,7 +79,7 @@ class CourseController extends Controller
         $publicName = $paid && $request->boolean('public_name_consent');
 
         try {
-            $registration = DB::transaction(function () use ($data, $course, $paid, $slipPath, $publicName) {
+            $registration = DB::transaction(function () use ($data, $course, $paid, $slipPath, $publicName, $account) {
                 // Lock the session row so the last seat cannot be given twice.
                 $session = CourseSession::upcoming()->where('course_id', $course->id)
                     ->whereKey($data['course_session_id'])->lockForUpdate()->first();
@@ -87,6 +92,7 @@ class CourseController extends Controller
                 }
 
                 return CourseRegistration::create([
+                    ...CourseRegistration::paymentAccountColumns($account),
                     'code' => $this->newCode($session->date),
                     'course_session_id' => $session->id,
                     'course_id' => $course->id,

@@ -149,7 +149,7 @@ class RegistrationActions
             ->requiresConfirmation()
             ->modalHeading(fn (CourseRegistration $record) => 'ยืนยันว่าได้รับเงิน '.number_format((float) $record->amount).' บาท')
             ->modalDescription(fn (CourseRegistration $record) => filled($record->slip_path)
-                ? 'ตรวจยอดในสลิปกับบัญชีธนาคารให้ตรงกันก่อนกดยืนยัน'
+                ? 'ตรวจยอดในสลิปกับบัญชีธนาคาร'.($record->payment_account_label ? ' ('.$record->payment_account_label.')' : '').' ให้ตรงกันก่อนกดยืนยัน'
                 : 'ยังไม่มีสลิป ใช้เมื่อได้รับเงินทางอื่น เช่น เงินสด')
             ->modalSubmitActionLabel('ได้รับเงินแล้ว')
             ->action(function (CourseRegistration $record) {

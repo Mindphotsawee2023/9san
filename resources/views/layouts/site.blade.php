@@ -12,10 +12,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#3a2419">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ isset($title) ? $title.' · ' : '' }}Moments along the way</title>
-    <meta name="description" content="{{ $description ?? 'Moments along the way · '.__('บ้านสวนสำหรับพักใจและจองพื้นที่') }}">
-    <link rel="icon" type="image/png" href="{{ asset('images/site-icon.png') }}">
-    @foreach (\App\Http\Middleware\SetLocale::LOCALES as $code => $label)
+    <title>{{ isset($title) ? $title.' · ' : '' }}{{ \App\Support\SiteProfile::name() }}</title>
+    <meta name="description" content="{{ $description ?? \App\Support\SiteProfile::name().' · '.__('บ้านสวนสำหรับพักใจและจองพื้นที่') }}">
+    <link rel="icon" href="{{ \App\Support\SiteProfile::hasCustomLogo() ? \App\Support\SiteProfile::logoUrl() : asset('images/site-icon.png') }}">
+    @foreach (\App\Support\SiteProfile::locales() as $code => $label)
         <link rel="alternate" hreflang="{{ $code === 'zh' ? 'zh-CN' : $code }}" href="{{ request()->url() }}?lang={{ $code }}">
     @endforeach
     <script>

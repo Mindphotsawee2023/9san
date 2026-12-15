@@ -2,22 +2,27 @@
 
 namespace App\Filament\Support;
 
+use App\Support\SiteProfile;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
-use Illuminate\Database\Eloquent\Model;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Fieldset;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * One field per site language (Thai, English, Chinese) for a value stored as
  * {th, en, zh}. Thai is the main language; the others fall back to Thai when empty.
+ *
+ * Languages switched off in the site profile are hidden, but their stored text is
+ * kept and saved back unchanged, so switching a language on again shows it as before.
  */
 class TranslatableFields
 {
-    public const LOCALES = ['th' => 'ไทย', 'en' => 'English', 'zh' => '中文'];
+    public const LOCALES = SiteProfile::LOCALE_NAMES;
 
     public static function make(string $key, string $label, bool $textarea = false, bool $required = true, int $maxLength = 255): Fieldset
     {
+        $enabled = SiteProfile::locales();
         $fields = [];
         foreach (self::LOCALES as $locale => $language) {
             $field = $textarea
@@ -28,12 +33,14 @@ class TranslatableFields
                 ->label($language)
                 ->maxLength($maxLength)
                 ->required($required && $locale === 'th')
-                ->placeholder($locale === 'th' ? null : 'เว้นว่างได้ จะแสดงภาษาไทยแทน');
+                ->placeholder($locale === 'th' ? null : 'เว้นว่างได้ จะแสดงภาษาไทยแทน')
+                ->hidden(! array_key_exists($locale, $enabled))
+                ->dehydratedWhenHidden();
         }
 
         return Fieldset::make($label)
             ->schema($fields)
-            ->columns($textarea ? 1 : ['default' => 1, 'lg' => 3]);
+            ->columns($textarea ? 1 : ['default' => 1, 'lg' => count($enabled)]);
     }
 
     /**

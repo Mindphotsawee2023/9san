@@ -32,7 +32,7 @@
                 @endforeach
             </div>
 
-            <p class="story-signoff" lang="en">— Moments along the way —</p>
+            <p class="story-signoff" lang="en">— {{ \App\Support\SiteProfile::name() }} —</p>
 
             @if ($newer || $older)
                 <nav class="story-pager" aria-label="{{ __('เรื่องอื่น ๆ') }}">

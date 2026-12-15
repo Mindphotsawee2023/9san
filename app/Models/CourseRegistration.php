@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 class CourseRegistration extends Model
 {
+    use RecordsPaymentAccount;
+
     /** waitlist = "interested" request when no open session has a seat; it holds no seat. */
     public const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed', 'waitlist'];
 

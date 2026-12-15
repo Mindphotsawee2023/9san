@@ -7,6 +7,7 @@ use App\Filament\Resources\Stories\Pages\CreateStory;
 use App\Filament\Resources\Stories\Pages\EditStory;
 use App\Filament\Resources\Stories\Pages\ListStories;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Story;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -78,6 +79,7 @@ class StoryResource extends Resource
                 FileUpload::make('image_path')
                     ->label('รูปประกอบ')
                     ->image()
+                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                     ->disk('public')
                     ->directory('stories')
                     ->maxSize(4096)

@@ -6,7 +6,9 @@ use App\Filament\Concerns\OwnerOnly;
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Areas\Pages\EditArea;
 use App\Filament\Resources\Areas\Pages\ListAreas;
+use App\Filament\Support\PaymentAccountFields;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Area;
 use App\Models\AreaImage;
 use BackedEnum;
@@ -77,6 +79,9 @@ class AreaResource extends Resource
                     ]),
                 TranslatableFields::make('name', 'ชื่อพื้นที่', maxLength: 100),
                 TranslatableFields::make('description', 'คำอธิบาย', textarea: true, required: false, maxLength: 500),
+                Section::make('บัญชีรับเงิน')
+                    ->description('ผู้จองเลือกบัญชีที่โอนเองในหน้าจอง')
+                    ->schema([PaymentAccountFields::picker(fn () => false)]),
                 Section::make('รูปภาพ')
                     ->description('สูงสุด '.AreaImage::MAX_PER_AREA.' รูป รูปแรกใช้เป็นภาพหลักในหน้าจอง ลากเพื่อเรียงลำดับได้')
                     ->schema([
@@ -93,6 +98,7 @@ class AreaResource extends Resource
                                 FileUpload::make('path')
                                     ->label('รูป')
                                     ->image()
+                                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                                     ->disk('public')
                                     ->directory('areas')
                                     ->maxSize(4096)
@@ -146,27 +152,27 @@ class AreaResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
-                EditAction::make()->label('แก้ไข'),
-                Action::make('archive')
-                    ->label('เก็บถาวร')
-                    ->icon(Heroicon::OutlinedArchiveBox)
-                    ->color('gray')
-                    ->visible(fn (Area $record) => $record->archived_at === null)
-                    ->requiresConfirmation()
-                    ->modalHeading(fn (Area $record) => 'เก็บพื้นที่ '.$record->name.' ถาวร')
-                    ->modalDescription('พื้นที่จะหายจากหน้าจอง แต่ประวัติการจองยังอยู่ครบ นำกลับมาใช้ได้ภายหลัง')
-                    ->action(function (Area $record) {
-                        $record->update(['archived_at' => now(), 'is_active' => false]);
-                        Notification::make()->title('เก็บถาวรแล้ว')->success()->send();
-                    }),
-                Action::make('restore')
-                    ->label('นำกลับมาใช้')
-                    ->icon(Heroicon::OutlinedArrowUturnLeft)
-                    ->visible(fn (Area $record) => $record->archived_at !== null)
-                    ->action(function (Area $record) {
-                        $record->update(['archived_at' => null]);
-                        Notification::make()->title('นำกลับมาแล้ว (ยังปิดการจองอยู่ เปิดได้จากสวิตช์)')->success()->send();
-                    }),
+                    EditAction::make()->label('แก้ไข'),
+                    Action::make('archive')
+                        ->label('เก็บถาวร')
+                        ->icon(Heroicon::OutlinedArchiveBox)
+                        ->color('gray')
+                        ->visible(fn (Area $record) => $record->archived_at === null)
+                        ->requiresConfirmation()
+                        ->modalHeading(fn (Area $record) => 'เก็บพื้นที่ '.$record->name.' ถาวร')
+                        ->modalDescription('พื้นที่จะหายจากหน้าจอง แต่ประวัติการจองยังอยู่ครบ นำกลับมาใช้ได้ภายหลัง')
+                        ->action(function (Area $record) {
+                            $record->update(['archived_at' => now(), 'is_active' => false]);
+                            Notification::make()->title('เก็บถาวรแล้ว')->success()->send();
+                        }),
+                    Action::make('restore')
+                        ->label('นำกลับมาใช้')
+                        ->icon(Heroicon::OutlinedArrowUturnLeft)
+                        ->visible(fn (Area $record) => $record->archived_at !== null)
+                        ->action(function (Area $record) {
+                            $record->update(['archived_at' => null]);
+                            Notification::make()->title('นำกลับมาแล้ว (ยังปิดการจองอยู่ เปิดได้จากสวิตช์)')->success()->send();
+                        }),
                 ])->tooltip('คำสั่งเพิ่มเติม'),
             ]);
     }

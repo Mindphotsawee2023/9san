@@ -7,6 +7,7 @@ use App\Filament\Resources\Instructors\Pages\CreateInstructor;
 use App\Filament\Resources\Instructors\Pages\EditInstructor;
 use App\Filament\Resources\Instructors\Pages\ListInstructors;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Instructor;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -54,6 +55,7 @@ class InstructorResource extends Resource
                     FileUpload::make('portrait_path')
                         ->label('รูปผู้สอน')
                         ->image()
+                        ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                         ->avatar()
                         ->disk('public')
                         ->directory('instructors')

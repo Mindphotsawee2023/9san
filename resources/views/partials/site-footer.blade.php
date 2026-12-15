@@ -2,7 +2,7 @@
     <div class="container-site">
         <div class="footer-top">
             <div>
-                <h2>Moments along the way</h2>
+                <h2>{{ \App\Support\SiteProfile::name() }}</h2>
                 <p>{{ __('เรื่องราวดี ๆ และช่วงเวลาสงบในบ้านสวน') }}</p>
             </div>
             <div class="footer-links">

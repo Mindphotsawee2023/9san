@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DisplayPreferenceController;
 use App\Http\Controllers\Admin\SlipController;
+use App\Http\Controllers\AppOrderController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\FeedbackController;
@@ -32,6 +33,9 @@ Route::post('/courses/{course:slug}/interest', [CourseController::class, 'intere
 
 Route::get('/admin/slips/bookings/{booking}', [SlipController::class, 'booking'])->name('admin.slips.booking');
 Route::get('/admin/slips/registrations/{registration}', [SlipController::class, 'registration'])->name('admin.slips.registration');
+Route::get('/admin/slips/app-orders/{order}', [SlipController::class, 'appOrder'])->name('admin.slips.app-order');
+// The single-account settings page became a list of accounts.
+Route::redirect('/admin/payment-account', '/admin/payment-accounts');
 Route::post('/admin/display-preferences', [DisplayPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('admin.display.update');
 
 Route::get('/gallery', GalleryController::class)->name('gallery');
@@ -42,6 +46,9 @@ Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('s
 Route::get('/apps', [ShowcaseAppController::class, 'index'])->name('apps');
 Route::get('/apps/{showcaseApp:slug}', [ShowcaseAppController::class, 'show'])->name('apps.show');
 Route::get('/apps/{showcaseApp:slug}/manual', [ShowcaseAppController::class, 'manual'])->middleware('throttle:30,1')->name('apps.manual');
+Route::get('/apps/{showcaseApp:slug}/order', [AppOrderController::class, 'create'])->name('apps.order');
+Route::post('/apps/{showcaseApp:slug}/order', [AppOrderController::class, 'store'])->middleware('throttle:5,1')->name('apps.order.store');
+Route::get('/apps/{showcaseApp:slug}/order/done', [AppOrderController::class, 'done'])->name('apps.order.done');
 Route::get('/apps/{showcaseApp:slug}/manual/download', [ShowcaseAppController::class, 'downloadManual'])->middleware('throttle:30,1')->name('apps.manual.download');
 
 Route::get('/contact', ContactController::class)->name('contact');

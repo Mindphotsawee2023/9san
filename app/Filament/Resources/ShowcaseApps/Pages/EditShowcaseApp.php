@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ShowcaseApps\Pages;
 
 use App\Filament\Concerns\SavesTranslations;
 use App\Filament\Resources\ShowcaseApps\ShowcaseAppResource;
+use App\Filament\Resources\ShowcaseApps\Widgets\AppOrderStats;
 use App\Models\ShowcaseApp;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -37,6 +38,11 @@ class EditShowcaseApp extends EditRecord
                 ->visible(fn (ShowcaseApp $record) => $record->is_published),
             DeleteAction::make()->label('ลบ'),
         ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [AppOrderStats::class];
     }
 
     protected function getRedirectUrl(): string

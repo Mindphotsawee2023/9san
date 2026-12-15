@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Concerns\OwnerOnly;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Setting;
 use App\Support\LegacyMedia;
 use App\Support\SiteStats;
@@ -17,9 +18,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
@@ -86,6 +87,7 @@ class HomeContent extends Page
                             ->label('รูปประกอบ')
                             ->helperText('รูปแนวนอนจะสวยที่สุด ขนาดไม่เกิน 4 MB')
                             ->image()
+                            ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                             ->disk('public')
                             ->directory('home')
                             ->maxSize(4096)

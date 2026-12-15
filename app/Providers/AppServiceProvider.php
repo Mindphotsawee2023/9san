@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Area;
+use App\Models\Course;
+use App\Models\ShowcaseApp;
 use App\Models\User;
 use Filament\Forms\Components\FileUpload;
 use Filament\Tables\Table;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Translatable\Facades\Translatable;
@@ -25,6 +29,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Short, stable names in payment_accountables.payable_type instead of class names.
+        Relation::morphMap([
+            'course' => Course::class,
+            'area' => Area::class,
+            'showcase_app' => ShowcaseApp::class,
+        ]);
+
         // A missing English or Chinese text falls back to Thai, then to any language present.
         Translatable::fallback(fallbackLocale: 'th', fallbackAny: true);
 

@@ -7,7 +7,9 @@ use App\Filament\Resources\Courses\Pages\CreateCourse;
 use App\Filament\Resources\Courses\Pages\EditCourse;
 use App\Filament\Resources\Courses\Pages\ListCourses;
 use App\Filament\Resources\Courses\RelationManagers\SessionsRelationManager;
+use App\Filament\Support\PaymentAccountFields;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Course;
 use App\Models\CourseSample;
 use App\Models\Instructor;
@@ -87,6 +89,7 @@ class CourseResource extends Resource
                         FileUpload::make('image_path')
                             ->label('รูปหน้าปก')
                             ->image()
+                            ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                             ->disk('public')
                             ->directory('courses')
                             ->maxSize(4096)
@@ -135,21 +138,9 @@ class CourseResource extends Resource
                             TextInput::make('lng')->label('ลองจิจูด')->numeric()->minValue(-180)->maxValue(180),
                         ]),
                         Section::make('บัญชีรับเงิน')
-                            ->description('คอร์สที่มีค่าเรียนต้องใส่ธนาคารและเลขบัญชี ไม่เช่นนั้นผู้สมัครจะส่งคำขอไม่ได้')
-                            ->columns(['default' => 1, 'sm' => 3])
+                            ->description('ผู้สมัครเลือกบัญชีที่โอนเองในหน้าสมัคร · คอร์สที่มีค่าเรียนจะรับสมัครได้เมื่อมีบัญชีที่เปิดใช้งานอย่างน้อย 1 บัญชี')
                             ->schema([
-                                TextInput::make('bank_name')->label('ธนาคาร')->maxLength(100)
-                                    ->required(fn (Get $get) => (float) $get('price') > 0 && $get('is_published')),
-                                TextInput::make('bank_holder')->label('ชื่อบัญชี')->maxLength(150),
-                                TextInput::make('bank_account')->label('เลขบัญชี')->maxLength(50)
-                                    ->required(fn (Get $get) => (float) $get('price') > 0 && $get('is_published')),
-                                FileUpload::make('payment_qr_url')
-                                    ->label('QR รับเงิน (ถ้ามี)')
-                                    ->image()
-                                    ->disk('public')
-                                    ->directory('courses/qr')
-                                    ->maxSize(2048)
-                                    ->columnSpanFull(),
+                                PaymentAccountFields::picker(fn (Get $get) => (float) $get('price') > 0 && $get('is_published')),
                             ]),
                     ]),
 
@@ -227,7 +218,7 @@ class CourseResource extends Resource
                     ->label('แสดงบนเว็บ')
                     ->beforeStateUpdated(function (Course $record, $state) {
                         if ($state && ! $record->isFree() && ! $record->acceptsPayment()) {
-                            Notification::make()->title('ใส่บัญชีรับเงินก่อน')->body('คอร์สนี้มีค่าเรียน ผู้สมัครจะส่งคำขอไม่ได้ถ้ายังไม่มีบัญชีธนาคาร')->warning()->send();
+                            Notification::make()->title('ใส่บัญชีรับเงินก่อน')->body('คอร์สนี้มีค่าเรียน ผู้สมัครจะส่งคำขอไม่ได้ถ้ายังไม่มีบัญชีที่เปิดใช้งาน (เพิ่มที่เมนู ระบบ → บัญชีรับชำระเงิน)')->warning()->send();
                         }
                     }),
             ])

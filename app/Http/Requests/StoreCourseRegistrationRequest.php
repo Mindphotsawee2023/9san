@@ -23,6 +23,8 @@ class StoreCourseRegistrationRequest extends FormRequest
             'line_id' => ['nullable', 'string', 'max:90'],
             'note' => ['nullable', 'string', 'max:400'],
             'slip' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
+            // Must be one of the course's accounts; checked in CourseController::register.
+            'payment_account_id' => ['nullable', 'integer'],
             'public_name_consent' => ['nullable', 'boolean'],
             'consent' => ['accepted'],
             // Honeypot: people never see this field, bots fill it in.
@@ -39,6 +41,7 @@ class StoreCourseRegistrationRequest extends FormRequest
             'line_id.*' => __('LINE ID ยาวได้ไม่เกิน 90 ตัวอักษร'),
             'note.*' => __('หมายเหตุยาวได้ไม่เกิน 400 ตัวอักษร'),
             'slip.*' => __('สลิปต้องเป็นภาพ JPEG, PNG, WebP หรือ PDF ขนาดไม่เกิน 4 MB'),
+            'payment_account_id.*' => __('กรุณาเลือกบัญชีที่โอนเงิน'),
             'consent.*' => __('กรุณายินยอมให้ใช้ข้อมูลติดต่อสำหรับการสมัครเรียน'),
             'website.*' => __('ไม่สามารถรับคำขอได้'),
         ];

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Photos\Pages;
 
 use App\Filament\Resources\Photos\PhotoResource;
+use App\Filament\Support\Uploads;
 use App\Models\Photo;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -28,6 +29,7 @@ class ListPhotos extends ListRecords
                     FileUpload::make('paths')
                         ->label('รูป (สูงสุด 20 รูป)')
                         ->image()
+                        ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                         ->multiple()
                         ->maxFiles(20)
                         ->required()

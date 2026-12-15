@@ -195,14 +195,7 @@
                                 <h3>{{ __('ชำระค่าเรียนและแนบหลักฐาน') }}</h3>
                                 <p class="payment-amount">{{ number_format($course->price) }} {{ __('บาท') }}</p>
                                 @if ($course->acceptsPayment())
-                                    <dl class="done-list">
-                                        <div><dt>{{ __('ธนาคาร') }}</dt><dd>{{ $course->bank_name }}</dd></div>
-                                        @if ($course->bank_holder)<div><dt>{{ __('ชื่อบัญชี') }}</dt><dd>{{ $course->bank_holder }}</dd></div>@endif
-                                        <div><dt>{{ __('เลขที่บัญชี') }}</dt><dd>{{ $course->bank_account }}</dd></div>
-                                    </dl>
-                                    @if ($course->payment_qr_url)
-                                        <img class="payment-qr" src="{{ media_url($course->payment_qr_url) }}" alt="{{ __('QR สำหรับชำระเงิน') }}" loading="lazy">
-                                    @endif
+                                    @include('partials.payment-accounts', ['accounts' => $course->offeredPaymentAccounts()])
                                     <div class="field">
                                         <label class="field-label" for="slip">{{ __('แนบสลิปการโอนเงิน') }}</label>
                                         <input class="input input-file" id="slip" name="slip" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>

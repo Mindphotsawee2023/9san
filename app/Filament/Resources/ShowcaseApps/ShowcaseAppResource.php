@@ -6,7 +6,10 @@ use App\Filament\Concerns\OwnerOnly;
 use App\Filament\Resources\ShowcaseApps\Pages\CreateShowcaseApp;
 use App\Filament\Resources\ShowcaseApps\Pages\EditShowcaseApp;
 use App\Filament\Resources\ShowcaseApps\Pages\ListShowcaseApps;
+use App\Filament\Support\PaymentAccountFields;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
+use App\Models\PaymentAccount;
 use App\Models\ShowcaseApp;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -26,6 +29,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 class ShowcaseAppResource extends Resource
@@ -59,6 +63,7 @@ class ShowcaseAppResource extends Resource
                     ->label('รูปผลลัพธ์โปรแกรม')
                     ->helperText('ใส่ได้หลายรูป ลากเพื่อเรียงลำดับ รูปแรกใช้เป็นรูปหน้าปก · เมื่อกดบันทึก ระบบจะใส่ลายน้ำ "© PI_Worldwide" ให้เอง (ต้นฉบับเก็บไว้แบบส่วนตัว)')
                     ->image()
+                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                     ->multiple()
                     ->reorderable()
                     ->appendFiles()
@@ -85,6 +90,23 @@ class ShowcaseAppResource extends Resource
                         ->maxLength(500)
                         ->placeholder('https://'),
                 ]),
+                Section::make('ราคาขายและบัญชีรับเงิน')
+                    ->description(fn () => PaymentAccount::anyUsable()
+                        ? 'ราคาแสดงบนหน้าเว็บ · ถ้ามากกว่า 0 จะมีปุ่ม "สั่งซื้อ" ให้ลูกค้าเลือกบัญชี โอนเงิน และแนบสลิป'
+                        : 'ราคาแสดงบนหน้าเว็บ · ปุ่ม "สั่งซื้อ" จะขึ้นเมื่อมีบัญชีที่เปิดใช้งาน (เพิ่มที่ ระบบ → บัญชีรับชำระเงิน หรือกด + ในช่องบัญชีด้านล่าง)')
+                    ->schema([
+                        TextInput::make('price')
+                            ->label('ราคา')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(9999999)
+                            ->step(1)
+                            ->default(0)
+                            ->required()
+                            ->suffix('บาท')
+                            ->helperText('0 = ฟรี'),
+                        PaymentAccountFields::picker(fn () => false),
+                    ]),
                 Section::make('ประวัติเวอร์ชัน')
                     ->description('เพิ่ม 1 รายการทุกครั้งที่ออกเวอร์ชันใหม่ · หน้าเว็บจะแสดงจำนวนครั้งที่อัปเดต และเวอร์ชันล่าสุดพร้อมวันที่')
                     ->schema([
@@ -138,6 +160,9 @@ class ShowcaseAppResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query
+                ->withCount(['orders', 'orders as paid_orders_count' => fn (Builder $q) => $q->where('status', 'paid')])
+                ->withSum(['orders as paid_revenue' => fn (Builder $q) => $q->where('status', 'paid')], 'amount'))
             ->defaultSort('sort_order')
             ->reorderable('sort_order')
             ->columns([
@@ -161,6 +186,17 @@ class ShowcaseAppResource extends Resource
                     ->formatStateUsing(fn (ShowcaseApp $record) => number_format($record->view_count).' / '.number_format($record->download_count))
                     ->sortable()
                     ->visibleFrom('md'),
+                TextColumn::make('price')
+                    ->label('ราคา')
+                    ->formatStateUsing(fn ($state) => (float) $state > 0 ? number_format((float) $state).' บาท' : 'ฟรี')
+                    ->sortable()
+                    ->visibleFrom('md'),
+                TextColumn::make('orders_count')
+                    ->label('คำสั่งซื้อ (ชำระแล้ว)')
+                    ->formatStateUsing(fn (ShowcaseApp $record) => number_format($record->orders_count).' ('.number_format($record->paid_orders_count).')')
+                    ->description(fn (ShowcaseApp $record) => $record->paid_orders_count ? 'รายได้ '.number_format((float) $record->paid_revenue).' บาท' : null)
+                    ->sortable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('is_published')
                     ->label('สถานะ')
                     ->badge()

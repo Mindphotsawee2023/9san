@@ -15,7 +15,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -29,8 +28,20 @@ class ReserveController extends Controller
         $quickDates = $this->availability->nextOpenDates(7);
         $date = $this->parseDate($request->query('date')) ?? $quickDates[0] ?? today();
 
+        // Every account any area offers, and which areas offer each one (the page shows the chosen area's).
+        $accounts = collect();
+        $areaMap = [];
+        foreach ($areas as $area) {
+            foreach ($area->offeredPaymentAccounts() as $account) {
+                $accounts->put($account->id, $account);
+                $areaMap[$account->id][] = $area->id;
+            }
+        }
+
         return view('pages.reserve', [
             'areas' => $areas,
+            'accounts' => $accounts->sortBy(fn ($a) => [$a->sort_order, $a->id])->values(),
+            'areaMap' => $areaMap,
             'slots' => TimeSlot::active()->get(),
             'services' => Service::where('is_active', true)->orderBy('sort_order')->get(),
             'quickDates' => $quickDates,
@@ -89,8 +100,18 @@ class ReserveController extends Controller
                 }
 
                 $hasPets = $data['has_pets'] === 'yes';
+                $amount = $slot->price * $data['guests'];
+
+                // When there is something to pay and the area has accounts, the customer must
+                // pick one of that area's accounts; nothing else is accepted.
+                $account = null;
+                if ($amount > 0 && $area->acceptsPayment()) {
+                    $account = $area->findOfferedPaymentAccount($data['payment_account_id'] ?? null)
+                        ?? throw ValidationException::withMessages(['payment_account_id' => __('กรุณาเลือกบัญชีที่โอนเงิน')]);
+                }
 
                 return Booking::create([
+                    ...Booking::paymentAccountColumns($account),
                     'code' => $this->newCode($date),
                     'area_id' => $area->id,
                     'time_slot_id' => $slot->id,
@@ -101,7 +122,7 @@ class ReserveController extends Controller
                     'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
                     'pet_count' => $hasPets ? (int) $data['pet_count'] : 0,
                     'pet_type' => $hasPets ? ($data['pet_type'] ?? null) : null,
-                    'amount' => $slot->price * $data['guests'],
+                    'amount' => $amount,
                     'slip_path' => $slipPath,
                     'cancellation_policy_snapshot' => $this->policyText(),
                     'cancellation_accepted_at' => now(),
@@ -121,7 +142,7 @@ class ReserveController extends Controller
 
     public function done(Request $request): View|RedirectResponse
     {
-        $booking = Booking::with(['area', 'timeSlot'])->find($request->session()->get('booking_id'));
+        $booking = Booking::with(['area', 'timeSlot', 'paymentAccount'])->find($request->session()->get('booking_id'));
         if (! $booking) {
             return redirect()->route('reserve');
         }

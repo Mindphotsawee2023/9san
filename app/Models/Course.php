@@ -2,14 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPaymentAccounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Translatable\HasTranslations;
 
+/**
+ * A paid course takes sign-ups only while it has an account to pay into (HasPaymentAccounts).
+ * The old bank_* / payment_qr_url columns are kept for history but no longer used:
+ * the migration of 2026-12-17 turned them into payment accounts.
+ */
 class Course extends Model
 {
+    use HasPaymentAccounts;
     use HasTranslations;
 
     protected $guarded = ['id'];
@@ -55,12 +62,6 @@ class Course extends Model
     public function isFree(): bool
     {
         return (float) $this->price <= 0;
-    }
-
-    /** A paid course can only take sign-ups once the owner has set a bank account. */
-    public function acceptsPayment(): bool
-    {
-        return filled($this->bank_name) && filled($this->bank_account);
     }
 
     public function scopePublished(Builder $query): void

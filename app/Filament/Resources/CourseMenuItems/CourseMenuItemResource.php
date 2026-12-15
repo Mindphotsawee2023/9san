@@ -7,6 +7,7 @@ use App\Filament\Resources\CourseMenuItems\Pages\CreateCourseMenuItem;
 use App\Filament\Resources\CourseMenuItems\Pages\EditCourseMenuItem;
 use App\Filament\Resources\CourseMenuItems\Pages\ListCourseMenuItems;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\CourseMenuItem;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -80,6 +81,7 @@ class CourseMenuItemResource extends Resource
                 FileUpload::make('image_path')
                     ->label('รูป (ถ้ามี)')
                     ->image()
+                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                     ->disk('public')
                     ->directory('course-menu')
                     ->maxSize(2048)

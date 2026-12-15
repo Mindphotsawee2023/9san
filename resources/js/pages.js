@@ -89,6 +89,25 @@ export function initGallery() {
     });
 }
 
+// Header language menu (<details>): close on Esc, on a click elsewhere, or when focus leaves it.
+export function initLangMenu() {
+    document.querySelectorAll('[data-lang-menu]').forEach((menu) => {
+        const close = () => menu.removeAttribute('open');
+        document.addEventListener('click', (event) => {
+            if (menu.open && !menu.contains(event.target)) close();
+        });
+        menu.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && menu.open) {
+                close();
+                menu.querySelector('summary').focus();
+            }
+        });
+        menu.addEventListener('focusout', (event) => {
+            if (menu.open && event.relatedTarget && !menu.contains(event.relatedTarget)) close();
+        });
+    });
+}
+
 // App version history: a long list scrolls inside a box exactly five entries tall,
 // with a fade at the bottom until the end is reached. CSS keeps a fixed fallback height.
 export function initVersionHistory() {

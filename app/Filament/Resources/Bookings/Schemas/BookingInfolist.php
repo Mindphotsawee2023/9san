@@ -67,6 +67,9 @@ class BookingInfolist
                             ->badge()
                             ->formatStateUsing(fn ($state) => BookingBadges::PAYMENT_LABELS[$state] ?? $state)
                             ->color(fn ($state) => BookingBadges::paymentColor($state)),
+                        TextEntry::make('payment_account_label')
+                            ->label('โอนเข้าบัญชี')
+                            ->placeholder('ไม่ได้ระบุ'),
                         TextEntry::make('payment_checked_at')
                             ->label('ตรวจโดย')
                             ->placeholder('—')

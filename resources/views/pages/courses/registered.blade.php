@@ -25,6 +25,9 @@
                     @endif
                     @if ($registration->payment_required)
                         <div><dt>{{ __('ค่าเรียน') }}</dt><dd><strong>{{ number_format($registration->amount) }} {{ __('บาท') }}</strong></dd></div>
+                        @if (filled($registration->payment_account_label))
+                            <div><dt>{{ __('โอนเข้าบัญชี') }}</dt><dd>{{ $registration->payment_account_label }}</dd></div>
+                        @endif
                         <div><dt>{{ __('การชำระเงิน') }}</dt><dd><span class="status-chip" data-state="pending">{{ __('รอตรวจสอบสลิป') }}</span></dd></div>
                     @endif
                     <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="pending">{{ $isInterest ? __('แจ้งความสนใจ') : __('รอผู้จัดยืนยัน') }}</span></dd></div>

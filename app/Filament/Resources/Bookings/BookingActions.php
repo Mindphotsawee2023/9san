@@ -85,7 +85,7 @@ class BookingActions
             ->requiresConfirmation()
             ->modalHeading(fn (Booking $record) => 'ยืนยันว่าได้รับเงิน '.number_format((float) $record->amount).' บาท')
             ->modalDescription(fn (Booking $record) => filled($record->slip_path)
-                ? 'ตรวจยอดในสลิปกับบัญชีธนาคารให้ตรงกันก่อนกดยืนยัน'
+                ? 'ตรวจยอดในสลิปกับบัญชีธนาคาร'.($record->payment_account_label ? ' ('.$record->payment_account_label.')' : '').' ให้ตรงกันก่อนกดยืนยัน'
                 : 'การจองนี้ยังไม่มีสลิป ใช้เมื่อได้รับเงินทางอื่น เช่น เงินสด')
             ->modalSubmitActionLabel('ได้รับเงินแล้ว')
             ->action(function (Booking $record) {

@@ -221,6 +221,7 @@
                 @if (filled($paymentNote))
                     <p class="info-note">{{ $paymentNote }}</p>
                 @endif
+                @include('partials.payment-accounts', ['accounts' => $accounts, 'areaMap' => $areaMap])
                 <div class="field">
                     <label class="field-label" for="slip">{{ __('แนบหลักฐานการชำระเงิน (ไม่บังคับ)') }}</label>
                     <input class="input input-file" id="slip" name="slip" type="file" accept="image/jpeg,image/png,image/webp">

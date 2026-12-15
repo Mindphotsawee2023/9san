@@ -328,7 +328,7 @@
         flex-shrink: 0;
     }
     .nav-actions .btn,
-    .lang-switch a {
+    .lang-menu summary {
         white-space: nowrap;
     }
     .cta-short {
@@ -410,25 +410,82 @@
         gap: 0.75rem;
     }
 
-    .lang-switch {
+    /* Language menu: a <details> list (see partials/site-header). */
+    .lang-menu {
+        position: relative;
+    }
+    .lang-menu summary {
         display: inline-flex;
-        padding: 3px;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 42px;
+        padding: 0.35rem 0.85rem;
         border-radius: 999px;
-        border: 1px solid rgb(255 255 255 / 0.2);
-    }
-    .lang-switch a {
-        color: var(--header-muted);
-        text-decoration: none;
-        font-size: 0.8rem;
+        border: 1px solid rgb(255 255 255 / 0.25);
+        color: var(--header-ink);
+        font-size: 0.85rem;
         font-weight: 600;
-        padding: 0.3rem 0.65rem;
-        border-radius: 999px;
-        min-width: 2.4rem;
-        text-align: center;
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
     }
-    .lang-switch a[aria-current='true'] {
-        background: var(--accent);
-        color: #2a1a10;
+    .lang-menu summary::-webkit-details-marker {
+        display: none;
+    }
+    .lang-menu summary:hover,
+    .lang-menu[open] summary {
+        background: rgb(255 255 255 / 0.1);
+    }
+    .lang-menu summary:focus-visible {
+        outline: 2px solid var(--accent-soft);
+        outline-offset: 2px;
+    }
+    .lang-menu-caret {
+        transition: transform 0.2s ease;
+    }
+    .lang-menu[open] .lang-menu-caret {
+        transform: rotate(180deg);
+    }
+    .lang-menu ul {
+        position: absolute;
+        top: calc(100% + 0.4rem);
+        right: 0;
+        z-index: 50;
+        min-width: 11rem;
+        margin: 0;
+        padding: 0.35rem;
+        list-style: none;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: 0 18px 36px -18px rgb(0 0 0 / 0.45);
+    }
+    .lang-menu ul a {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.6rem 0.8rem;
+        border-radius: 10px;
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 500;
+    }
+    .lang-menu ul a small {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted);
+    }
+    .lang-menu ul a:hover {
+        background: var(--band);
+    }
+    .lang-menu ul a[aria-current='true'] {
+        background: var(--chip-bg);
+        color: var(--chip-ink);
+        font-weight: 700;
+    }
+    .lang-menu ul a[aria-current='true'] small::after {
+        content: ' ✓';
     }
 
     .menu-toggle {
@@ -488,8 +545,15 @@
         .nav-actions .btn {
             width: 100%;
         }
-        .lang-switch {
+        /* The mobile menu scrolls, so the list opens in place instead of floating. */
+        .lang-menu {
             align-self: center;
+            display: grid;
+            justify-items: center;
+        }
+        .lang-menu ul {
+            position: static;
+            margin-top: 0.5rem;
         }
     }
     @media (min-width: 1181px) {
@@ -2083,6 +2147,109 @@
         font-size: 1.5rem;
         color: var(--primary);
     }
+    .payment-account {
+        display: grid;
+        gap: 0.75rem;
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+    }
+    .payment-number {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Account picker (partials/payment-accounts): one card per account, the chosen one outlined. */
+    .pay-choice {
+        display: grid;
+        gap: 0.6rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .pay-choice .hint {
+        margin: 0;
+    }
+    .pay-list {
+        display: grid;
+        gap: 0.75rem;
+    }
+    .pay-card {
+        position: relative;
+        display: block;
+        padding: 0.9rem 3.2rem 0.9rem 1rem;
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pay-card[hidden] {
+        display: none;
+    }
+    .pay-card input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    @media (hover: hover) {
+        .pay-card:hover {
+            border-color: var(--accent);
+        }
+    }
+    .pay-card:has(input:focus-visible) {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .pay-card:has(input:checked) {
+        border-color: var(--primary);
+        box-shadow: 0 14px 30px -20px rgb(var(--shadow) / 0.7);
+    }
+    .pay-card .area-check {
+        top: 0.85rem;
+        right: 0.85rem;
+        width: 26px;
+        height: 26px;
+        border-color: var(--border);
+    }
+    .pay-card:has(input:checked) .area-check {
+        background: var(--primary);
+        color: var(--primary-ink);
+    }
+    .pay-card-body {
+        display: grid;
+        gap: 0.45rem;
+        min-width: 0;
+    }
+    .pay-card-head {
+        display: grid;
+        gap: 0.1rem;
+    }
+    .pay-card-head strong {
+        color: var(--heading);
+        overflow-wrap: anywhere;
+    }
+    .pay-card-head small,
+    .pay-card .payment-number small {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+    .pay-card .payment-number {
+        justify-content: space-between;
+    }
+    /* Label above the number, so number and copy button stay on one line on phones. */
+    .pay-card .payment-number > span {
+        display: grid;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .pay-card .payment-qr {
+        width: 150px;
+        justify-self: start;
+    }
     .payment-qr {
         width: 180px;
         justify-self: center;
@@ -2824,9 +2991,77 @@
         overflow: hidden;
         margin: 0;
     }
-    .app-grid .story-more {
+    .app-card-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        width: 100%;
         margin-top: auto;
         padding-top: 0.25rem;
+    }
+    .app-price {
+        display: inline-flex;
+        padding: 0.2rem 0.7rem;
+        border-radius: 999px;
+        background: var(--band);
+        color: var(--primary);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+    .app-price.is-free {
+        color: var(--muted);
+    }
+    /* Price and order button above the stats panel on the app page. */
+    .app-side {
+        display: grid;
+        gap: 1rem;
+        align-content: start;
+    }
+    .app-buy {
+        display: grid;
+        gap: 0.75rem;
+        padding: 1.1rem 1.25rem;
+    }
+    .app-buy-price {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        margin: 0;
+    }
+    .app-buy-price small {
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+    .app-buy-price strong {
+        font-family: var(--font-heading);
+        font-size: 1.6rem;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+    }
+    .app-buy-btn {
+        width: 100%;
+        justify-content: center;
+    }
+    .app-buy-note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.5;
+    }
+    /* The order page has no mobile bar, so its submit button stays visible on every screen. */
+    .order-submit {
+        width: 100%;
+        justify-content: center;
+    }
+    .order-cover {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid var(--border);
     }
     .app-section {
         display: grid;

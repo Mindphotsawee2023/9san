@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPaymentAccounts;
 use App\Support\LegacyMedia;
 use App\Support\Watermark;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,6 +22,7 @@ use Throwable;
  */
 class ShowcaseApp extends Model
 {
+    use HasPaymentAccounts;
     use HasTranslations;
 
     public const WATERMARKED_DIR = 'apps/wm';
@@ -40,7 +43,32 @@ class ShowcaseApp extends Model
             'is_published' => 'boolean',
             'view_count' => 'integer',
             'download_count' => 'integer',
+            'price' => 'decimal:2',
         ];
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(AppOrder::class);
+    }
+
+    public function isFree(): bool
+    {
+        return (float) $this->price <= 0;
+    }
+
+    /** Visitors can order a published, paid app once there is an account to pay into. */
+    public function canBeOrdered(): bool
+    {
+        return $this->is_published && ! $this->isFree() && $this->acceptsPayment();
+    }
+
+    /** "990 บาท" or "ฟรี", in the visitor's language. */
+    public function priceLabel(): string
+    {
+        return $this->isFree()
+            ? __('ฟรี')
+            : __(':amount บาท', ['amount' => rtrim(rtrim(number_format((float) $this->price, 2), '0'), '.')]);
     }
 
     /**

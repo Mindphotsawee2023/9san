@@ -6,10 +6,9 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\ChangePassword;
 use App\Filament\Pages\DisplaySettings;
 use App\Support\AdminDisplay;
+use App\Support\SiteProfile;
 use Filament\Actions\Action;
 use Filament\Enums\ThemeMode;
-use Filament\Support\Icons\Heroicon;
-use Filament\View\PanelsRenderHook;
 use Filament\FontProviders\GoogleFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -19,6 +18,8 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -36,10 +37,11 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             // Design direction A "Garden Heritage" (see mood board, phase 0)
-            ->brandName('Moments Admin')
-            ->brandLogo(asset('images/logo.webp'))
+            // Name and logo come from the admin page "โปรไฟล์เว็บไซต์".
+            ->brandName(fn () => SiteProfile::name().' Admin')
+            ->brandLogo(fn () => SiteProfile::logoUrl())
             ->brandLogoHeight('2.5rem')
-            ->favicon(asset('images/logo.webp'))
+            ->favicon(fn () => SiteProfile::logoUrl())
             ->font('IBM Plex Sans Thai', provider: GoogleFontProvider::class)
             ->colors([
                 'primary' => AdminDisplay::palette('#2d5845'),

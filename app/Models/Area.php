@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPaymentAccounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,6 +10,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Area extends Model
 {
+    use HasPaymentAccounts;
     use HasTranslations;
 
     protected $guarded = ['id'];

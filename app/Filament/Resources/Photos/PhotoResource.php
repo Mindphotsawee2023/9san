@@ -7,6 +7,7 @@ use App\Filament\Resources\Photos\Pages\CreatePhoto;
 use App\Filament\Resources\Photos\Pages\EditPhoto;
 use App\Filament\Resources\Photos\Pages\ListPhotos;
 use App\Filament\Support\TranslatableFields;
+use App\Filament\Support\Uploads;
 use App\Models\Area;
 use App\Models\Photo;
 use App\Models\PhotoTopic;
@@ -87,6 +88,7 @@ class PhotoResource extends Resource
                 FileUpload::make('path')
                     ->label('รูป')
                     ->image()
+                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
                     ->required()
                     ->disk('public')
                     ->directory('gallery')

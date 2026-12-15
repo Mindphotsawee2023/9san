@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\CourseRegistration;
 use App\Models\CourseSession;
+use App\Models\PaymentAccount;
 use Database\Seeders\DemoCourseSeeder;
 use Database\Seeders\StarterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,9 +43,13 @@ class CourseTest extends TestCase
         ], $overrides);
     }
 
-    private function makePaid(): void
+    private function makePaid(): PaymentAccount
     {
-        $this->course->update(['price' => 1500, 'badge' => 'none', 'bank_name' => 'กสิกรไทย', 'bank_holder' => 'Pannee Khon', 'bank_account' => '123-4-56789-0']);
+        $this->course->update(['price' => 1500, 'badge' => 'none']);
+        $account = PaymentAccount::create(['bank_name' => 'กสิกรไทย', 'holder' => 'Pannee Khon', 'account_number' => '123-4-56789-0']);
+        $this->course->paymentAccounts()->attach($account);
+
+        return $account;
     }
 
     public function test_course_list_and_detail_pages(): void
@@ -105,20 +110,23 @@ class CourseTest extends TestCase
         $this->post('/courses/life-story-ai/register', $this->payload())->assertSessionHasErrors('course_session_id');
     }
 
-    public function test_paid_course_needs_a_slip(): void
+    public function test_paid_course_needs_an_account_choice_and_a_slip(): void
     {
-        $this->makePaid();
+        $account = $this->makePaid();
 
-        $this->post('/courses/life-story-ai/register', $this->payload())->assertSessionHasErrors('slip');
+        $this->post('/courses/life-story-ai/register', $this->payload())->assertSessionHasErrors('payment_account_id');
+        $this->post('/courses/life-story-ai/register', $this->payload(['payment_account_id' => $account->id]))->assertSessionHasErrors('slip');
         $this->assertSame(0, CourseRegistration::count());
     }
 
-    public function test_paid_registration_stores_slip_privately(): void
+    public function test_paid_registration_stores_slip_privately_and_the_chosen_account(): void
     {
         Storage::fake('local');
-        $this->makePaid();
+        $account = $this->makePaid();
 
+        $this->get('/courses/life-story-ai')->assertSee('123-4-56789-0')->assertSee('เลือกบัญชีที่โอนเงิน');
         $this->post('/courses/life-story-ai/register', $this->payload([
+            'payment_account_id' => $account->id,
             'slip' => UploadedFile::fake()->create('slip.pdf', 200, 'application/pdf'),
             'public_name_consent' => '1',
         ]))->assertRedirect('/courses/registered');
@@ -127,7 +135,34 @@ class CourseTest extends TestCase
         $this->assertSame('1500.00', $reg->amount);
         $this->assertSame('pending', $reg->payment_status);
         $this->assertTrue($reg->public_name_consent);
+        $this->assertSame($account->id, $reg->payment_account_id);
+        $this->assertSame('กสิกรไทย · 123-4-56789-0 · Pannee Khon', $reg->payment_account_label);
         Storage::disk('local')->assertExists($reg->slip_path);
+        $this->get('/courses/registered')->assertSee('กสิกรไทย · 123-4-56789-0');
+
+        // The saved copy stays when the account is later deleted.
+        $account->delete();
+        $reg->refresh();
+        $this->assertNull($reg->payment_account_id);
+        $this->assertSame('กสิกรไทย · 123-4-56789-0 · Pannee Khon', $reg->payment_account_label);
+    }
+
+    public function test_an_account_the_course_does_not_offer_is_refused(): void
+    {
+        Storage::fake('local');
+        $this->makePaid();
+        $other = PaymentAccount::create(['bank_name' => 'กรุงเทพ', 'account_number' => '999-9-99999-9']);
+        $off = PaymentAccount::create(['bank_name' => 'ปิดแล้ว', 'account_number' => '111', 'is_active' => false]);
+        $this->course->paymentAccounts()->attach($off);
+
+        foreach ([$other->id, $off->id, 999999, 'abc', '1e1'] as $id) {
+            $this->post('/courses/life-story-ai/register', $this->payload([
+                'payment_account_id' => $id,
+                'slip' => UploadedFile::fake()->image('s.jpg'),
+            ]))->assertSessionHasErrors('payment_account_id');
+        }
+        $this->assertSame(0, CourseRegistration::count());
+        Storage::disk('local')->assertDirectoryEmpty('slips/courses');
     }
 
     public function test_paid_course_without_bank_account_does_not_take_signups(): void

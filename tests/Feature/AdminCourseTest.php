@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\CourseMenuItems\Pages\CreateCourseMenuItem;
 use App\Filament\Resources\CourseMenuItems\Pages\ListCourseMenuItems;
+use App\Filament\Resources\CourseRegistrations\CourseRegistrationResource;
 use App\Filament\Resources\CourseRegistrations\Pages\ListCourseRegistrations;
 use App\Filament\Resources\CourseRegistrations\Pages\ViewCourseRegistration;
 use App\Filament\Resources\Courses\Pages\CreateCourse;
@@ -14,6 +15,7 @@ use App\Models\Course;
 use App\Models\CourseMenuItem;
 use App\Models\CourseRegistration;
 use App\Models\CourseSession;
+use App\Models\PaymentAccount;
 use App\Models\User;
 use Database\Seeders\DemoCourseSeeder;
 use Database\Seeders\StarterDataSeeder;
@@ -89,12 +91,12 @@ class AdminCourseTest extends TestCase
         $this->actingAs($this->staff);
 
         Livewire::test(ListCourseRegistrations::class)->assertCanSeeTableRecords([$registration]);
-        $this->assertSame('1', \App\Filament\Resources\CourseRegistrations\CourseRegistrationResource::getNavigationBadge());
+        $this->assertSame('1', CourseRegistrationResource::getNavigationBadge());
 
         Livewire::test(ViewCourseRegistration::class, ['record' => $registration->id]);
 
         $this->assertNotNull($registration->fresh()->read_at);
-        $this->assertNull(\App\Filament\Resources\CourseRegistrations\CourseRegistrationResource::getNavigationBadge());
+        $this->assertNull(CourseRegistrationResource::getNavigationBadge());
     }
 
     // ------------------------------------------------------------ sign-up actions
@@ -211,7 +213,22 @@ class AdminCourseTest extends TestCase
                 'is_published' => true,
             ])
             ->call('create')
-            ->assertHasFormErrors(['bank_name', 'bank_account']);
+            ->assertHasFormErrors(['paymentAccounts']);
+
+        // With an active account somewhere, the course falls back to it and can be saved.
+        $account = PaymentAccount::create(['bank_name' => 'กสิกรไทย', 'account_number' => '123-4-56789-0']);
+        Livewire::test(CreateCourse::class)
+            ->fillForm([
+                'title' => ['th' => 'คอร์สมีค่าเรียน', 'en' => '', 'zh' => ''],
+                'slug' => 'paid-course',
+                'price' => 900,
+                'capacity' => 5,
+                'is_published' => true,
+                'paymentAccounts' => [$account->id],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame([$account->id], Course::where('slug', 'paid-course')->sole()->paymentAccounts->modelKeys());
     }
 
     public function test_courses_and_sessions_with_sign_ups_cannot_be_deleted(): void

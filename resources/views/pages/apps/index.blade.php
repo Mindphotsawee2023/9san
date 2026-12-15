@@ -36,7 +36,10 @@
                                 @if (filled($app->summary))
                                     <p>{{ $app->summary }}</p>
                                 @endif
-                                <a class="story-more" href="{{ route('apps.show', $app) }}">{{ __('ดูรายละเอียด') }} →</a>
+                                <div class="app-card-foot">
+                                    <span @class(['app-price', 'is-free' => $app->isFree()])>{{ $app->priceLabel() }}</span>
+                                    <a class="story-more" href="{{ route('apps.show', $app) }}">{{ __('ดูรายละเอียด') }} →</a>
+                                </div>
                             </div>
                         </article>
                     @endforeach

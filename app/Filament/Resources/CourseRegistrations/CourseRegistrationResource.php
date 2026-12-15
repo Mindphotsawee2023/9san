@@ -9,11 +9,11 @@ use App\Models\Course;
 use App\Models\CourseRegistration;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
-use Filament\Support\Enums\Size;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -171,6 +171,9 @@ class CourseRegistrationResource extends Resource
                             ->badge()
                             ->formatStateUsing(fn ($state) => RegistrationActions::PAYMENT_LABELS[$state] ?? $state)
                             ->color(fn ($state) => RegistrationActions::paymentColor($state)),
+                        TextEntry::make('payment_account_label')
+                            ->label('โอนเข้าบัญชี')
+                            ->placeholder('ไม่ได้ระบุ'),
                         TextEntry::make('payment_checked_at')
                             ->label('ตรวจโดย')
                             ->placeholder('—')
