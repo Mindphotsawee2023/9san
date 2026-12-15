@@ -65,9 +65,15 @@ class PaymentAccountResource extends Resource
             ->emptyStateHeading('ยังไม่มีบัญชีรับชำระเงิน')
             ->emptyStateDescription('เพิ่มบัญชีเพื่อให้ลูกค้าโอนเงินค่าจอง ค่าเรียน และค่าแอปได้')
             ->columns([
+                ImageColumn::make('bank_logo')
+                    ->label('')
+                    ->state(fn (PaymentAccount $record) => $record->bankLogo())
+                    ->imageSize(36)
+                    ->circular(),
                 ImageColumn::make('qr_path')->label('QR')->disk('public')->square()->visibleFrom('md'),
                 TextColumn::make('bank_name')
                     ->label('บัญชี')
+                    ->formatStateUsing(fn (PaymentAccount $record) => $record->bank_name.($record->bankAbbr() ? ' ('.$record->bankAbbr().')' : ''))
                     ->searchable(['bank_name', 'holder', 'account_number', 'promptpay'])
                     ->description(fn (PaymentAccount $record) => collect([
                         $record->account_number,

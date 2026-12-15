@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Areas\Pages\EditArea;
 use App\Filament\Resources\PaymentAccounts\Pages\CreatePaymentAccount;
+use App\Filament\Resources\PaymentAccounts\Pages\EditPaymentAccount;
 use App\Filament\Resources\PaymentAccounts\Pages\ListPaymentAccounts;
 use App\Filament\Resources\ShowcaseApps\Pages\EditShowcaseApp;
 use App\Models\AppOrder;
@@ -15,6 +16,7 @@ use App\Models\Setting;
 use App\Models\ShowcaseApp;
 use App\Models\TimeSlot;
 use App\Models\User;
+use App\Support\Banks;
 use Database\Seeders\StarterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -90,25 +92,108 @@ class PaymentAccountTest extends TestCase
 
         // Needs a number, PromptPay or a QR; numbers only digits, spaces and dashes.
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'กสิกรไทย'])
+            ->fillForm(['bank_code' => 'kbank'])
             ->call('create')
             ->assertHasFormErrors(['account_number']);
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'กสิกรไทย', 'account_number' => '123<script>'])
+            ->fillForm(['bank_code' => 'kbank', 'account_number' => '123<script>'])
             ->call('create')
             ->assertHasFormErrors(['account_number']);
 
+        // A bank must be picked; "อื่น ๆ" needs a typed name; unknown codes are refused.
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'กสิกรไทย', 'holder' => 'สวนเรา', 'account_number' => '123-4-56789-0'])
+            ->fillForm(['account_number' => '123'])
+            ->call('create')
+            ->assertHasFormErrors(['bank_code']);
+        Livewire::test(CreatePaymentAccount::class)
+            ->fillForm(['bank_code' => Banks::OTHER, 'account_number' => '123'])
+            ->call('create')
+            ->assertHasFormErrors(['bank_name']);
+        Livewire::test(CreatePaymentAccount::class)
+            ->fillForm(['bank_code' => 'fakebank', 'account_number' => '123'])
+            ->call('create')
+            ->assertHasFormErrors(['bank_code']);
+
+        Livewire::test(CreatePaymentAccount::class)
+            ->fillForm(['bank_code' => 'kbank', 'holder' => 'สวนเรา', 'account_number' => '123-4-56789-0'])
             ->call('create')
             ->assertHasNoFormErrors();
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'พร้อมเพย์', 'promptpay' => '0812345678', 'sort_order' => 1])
+            ->fillForm(['bank_code' => Banks::OTHER, 'bank_name' => 'พร้อมเพย์', 'promptpay' => '0812345678', 'sort_order' => 1])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertSame(2, PaymentAccount::count());
+        $kbank = PaymentAccount::where('bank_code', 'kbank')->sole();
+        $this->assertSame('ธนาคารกสิกรไทย', $kbank->bank_name);
+        $this->assertSame('ธนาคารกสิกรไทย (KBank) · 123-4-56789-0 · สวนเรา', $kbank->label());
+        $other = PaymentAccount::where('bank_name', 'พร้อมเพย์')->sole();
+        $this->assertNull($other->bank_code);
+        $this->assertNull($other->bankLogo());
         Livewire::test(ListPaymentAccounts::class)->assertCanSeeTableRecords(PaymentAccount::all());
+    }
+
+    public function test_every_listed_bank_has_a_logo_and_names(): void
+    {
+        $this->assertSame(['ktb', 'ttb', 'scb', 'kbank', 'bbl', 'baac', 'lhb', 'gsb'], array_keys(Banks::LIST));
+        foreach (Banks::LIST as $code => $bank) {
+            $this->assertFileExists(public_path('images/banks/'.$code.'.png'));
+            $this->assertStringStartsWith('ธนาคาร', $bank['th']);
+            $this->assertNotEmpty($bank['en']);
+            $this->assertNotEmpty($bank['abbr']);
+        }
+    }
+
+    public function test_old_typed_bank_names_are_matched_to_the_list(): void
+    {
+        $this->assertSame('kbank', Banks::guess('กสิกรไทย'));
+        $this->assertSame('ttb', Banks::guess('ธนาคารทหารไทย'));
+        $this->assertSame('ttb', Banks::guess('ธนชาต'));
+        $this->assertSame('bbl', Banks::guess('บัวหลวง'));
+        $this->assertSame('ktb', Banks::guess('ธ.กรุงไทย'));
+        $this->assertSame('baac', Banks::guess('ธกส'));
+        $this->assertSame('lhb', Banks::guess('LH Bank'));
+        $this->assertNull(Banks::guess('พร้อมเพย์'));
+        $this->assertNull(Banks::guess('กรุงศรี'));
+        $this->assertNull(Banks::guess(''));
+
+        // The migration fills bank_code for such accounts and leaves the rest alone.
+        $kbank = $this->account('กสิกรไทย', '111');
+        $other = $this->account('พร้อมเพย์', '222');
+        PaymentAccount::query()->update(['bank_code' => null]);
+        $migration = require database_path('migrations/2026_12_18_000001_add_bank_code_to_payment_accounts.php');
+        $migration->down();
+        $migration->up();
+        $this->assertSame(['kbank', 'ธนาคารกสิกรไทย'], [$kbank->fresh()->bank_code, $kbank->fresh()->bank_name]);
+        $this->assertSame([null, 'พร้อมเพย์'], [$other->fresh()->bank_code, $other->fresh()->bank_name]);
+    }
+
+    public function test_editing_an_account_without_a_listed_bank_shows_other(): void
+    {
+        $this->actingAs($this->owner);
+        $other = $this->account('กรุงศรีอยุธยา', '333');
+
+        Livewire::test(EditPaymentAccount::class, ['record' => $other->getRouteKey()])
+            ->assertSchemaStateSet(['bank_code' => Banks::OTHER, 'bank_name' => 'กรุงศรีอยุธยา'])
+            ->fillForm(['bank_code' => 'scb'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['scb', 'ธนาคารไทยพาณิชย์'], [$other->fresh()->bank_code, $other->fresh()->bank_name]);
+    }
+
+    public function test_customers_see_the_bank_logo_and_name_in_their_language(): void
+    {
+        $app = ShowcaseApp::create(['title' => ['th' => 'แอปขาย', 'en' => 'Sale App'], 'price' => 100, 'is_published' => true]);
+        PaymentAccount::create(['bank_code' => 'kbank', 'account_number' => '123-4']);
+        PaymentAccount::create(['bank_name' => 'กรุงศรีอยุธยา', 'account_number' => '567-8']);
+
+        $this->get(route('apps.order', $app))->assertOk()
+            ->assertSee('images/banks/kbank.png')->assertSee('ธนาคารกสิกรไทย')->assertSee('KBank')
+            ->assertSee('กรุงศรีอยุธยา');
+
+        $this->withSession(['locale' => 'en'])->get(route('apps.order', $app))->assertOk()
+            ->assertSee('KASIKORNBANK')->assertDontSee('ธนาคารกสิกรไทย');
     }
 
     public function test_a_replaced_qr_is_deleted_but_files_elsewhere_are_kept(): void

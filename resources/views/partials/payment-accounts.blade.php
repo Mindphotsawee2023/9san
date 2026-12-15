@@ -25,10 +25,15 @@
                            @checked($selected === $account->id || $only) @disabled($areaMap !== null)>
                     <span class="pay-card-body">
                         <span class="pay-card-head">
-                            <strong>{{ $account->bank_name }}</strong>
-                            @if (filled($account->holder))
-                                <small>{{ $account->holder }}</small>
+                            @if ($account->bankLogo())
+                                <img class="bank-logo" src="{{ $account->bankLogo() }}" alt="" width="40" height="40" loading="lazy">
                             @endif
+                            <span class="pay-card-title">
+                                <strong>{{ $account->bankDisplayName() }}@if ($account->bankAbbr()) <span class="bank-abbr">{{ $account->bankAbbr() }}</span>@endif</strong>
+                                @if (filled($account->holder))
+                                    <small>{{ $account->holder }}</small>
+                                @endif
+                            </span>
                         </span>
                         @if (filled($account->account_number))
                             <span class="payment-number">
@@ -43,7 +48,7 @@
                             </span>
                         @endif
                         @if (filled($account->qr_path))
-                            <img class="payment-qr" src="{{ media_url($account->qr_path) }}" alt="{{ __('QR สำหรับชำระเงิน :bank', ['bank' => $account->bank_name]) }}" loading="lazy">
+                            <img class="payment-qr" src="{{ media_url($account->qr_path) }}" alt="{{ __('QR สำหรับชำระเงิน :bank', ['bank' => $account->bankDisplayName()]) }}" loading="lazy">
                         @endif
                     </span>
                     <span class="area-check" aria-hidden="true">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Banks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,12 @@ class PaymentAccount extends Model
             foreach (['bank_name', 'holder', 'account_number', 'promptpay', 'qr_path'] as $field) {
                 $value = trim((string) $account->{$field});
                 $account->{$field} = $value === '' ? null : $value;
+            }
+            // A listed bank always carries its own name; anything else is "another bank".
+            if (Banks::has($account->bank_code)) {
+                $account->bank_name = Banks::LIST[$account->bank_code]['th'];
+            } else {
+                $account->bank_code = null;
             }
         });
 
@@ -115,11 +122,29 @@ class PaymentAccount extends Model
         }
     }
 
-    /** One line for admin pages and the saved copy, e.g. "กสิกรไทย · 123-4-56789-0 · สวนเรา". */
+    /** Logo URL of a listed bank, or null. */
+    public function bankLogo(): ?string
+    {
+        return Banks::logo($this->bank_code);
+    }
+
+    /** Short bank code such as "KBank", or null for another bank. */
+    public function bankAbbr(): ?string
+    {
+        return Banks::abbr($this->bank_code);
+    }
+
+    /** Bank name for the visitor's language (listed banks); otherwise the name typed by the admin. */
+    public function bankDisplayName(): string
+    {
+        return Banks::name($this->bank_code) ?? (string) $this->bank_name;
+    }
+
+    /** One line for admin pages and the saved copy, e.g. "ธนาคารกสิกรไทย (KBank) · 123-4-56789-0 · สวนเรา". */
     public function label(): string
     {
         return collect([
-            $this->bank_name,
+            $this->bank_name.($this->bankAbbr() ? ' ('.$this->bankAbbr().')' : ''),
             $this->account_number ?: ($this->promptpay ? 'พร้อมเพย์ '.$this->promptpay : null),
             $this->holder,
         ])->filter(fn ($part) => filled($part))->implode(' · ');

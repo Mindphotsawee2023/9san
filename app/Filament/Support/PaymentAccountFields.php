@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\PaymentAccount;
+use App\Support\Banks;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -18,11 +19,29 @@ class PaymentAccountFields
     {
         return [
             Grid::make(['default' => 1, 'md' => 2])->schema([
+                Select::make('bank_code')
+                    ->label('ธนาคาร')
+                    ->options(Banks::options())
+                    ->allowHtml()
+                    ->native(false)
+                    ->required()
+                    ->live()
+                    // Saved accounts with no listed bank show as "อื่น ๆ".
+                    ->afterStateHydrated(function (Select $component, $state, $record) {
+                        if ($record && ! Banks::has($state)) {
+                            $component->state(Banks::OTHER);
+                        }
+                    })
+                    ->in(array_keys(Banks::options()))
+                    ->validationMessages(['required' => 'กรุณาเลือกธนาคาร', 'in' => 'กรุณาเลือกธนาคารจากรายการ'])
+                    ->dehydrateStateUsing(fn (?string $state) => Banks::has($state) ? $state : null),
                 TextInput::make('bank_name')
-                    ->label('ธนาคาร / ช่องทาง')
+                    ->label('ชื่อธนาคาร / ช่องทาง')
+                    ->visible(fn (Get $get) => $get('bank_code') === Banks::OTHER)
                     ->required()
                     ->maxLength(100)
-                    ->placeholder('เช่น กสิกรไทย หรือ พร้อมเพย์'),
+                    ->validationMessages(['required' => 'กรุณาพิมพ์ชื่อธนาคารหรือช่องทาง'])
+                    ->placeholder('เช่น กรุงศรีอยุธยา หรือ พร้อมเพย์'),
                 TextInput::make('holder')
                     ->label('ชื่อบัญชี')
                     ->maxLength(150),

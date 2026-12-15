@@ -45,12 +45,12 @@ class ImageUploadTypesTest extends TestCase
         $svg = UploadedFile::fake()->createWithContent('qr.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'กสิกรไทย', 'account_number' => '123', 'qr_path' => $svg])
+            ->fillForm(['bank_code' => 'kbank', 'account_number' => '123', 'qr_path' => $svg])
             ->call('create')
             ->assertHasFormErrors(['qr_path']);
 
         Livewire::test(CreatePaymentAccount::class)
-            ->fillForm(['bank_name' => 'กสิกรไทย', 'account_number' => '123', 'qr_path' => UploadedFile::fake()->image('qr.png')])
+            ->fillForm(['bank_code' => 'kbank', 'account_number' => '123', 'qr_path' => UploadedFile::fake()->image('qr.png')])
             ->call('create')
             ->assertHasNoFormErrors();
     }

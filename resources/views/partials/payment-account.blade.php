@@ -2,7 +2,7 @@
 @if ($account && $account->isUsable())
     <div class="payment-account">
         <dl class="done-list">
-            <div><dt>{{ __('ธนาคาร') }}</dt><dd>{{ $account->bank_name }}</dd></div>
+            <div><dt>{{ __('ธนาคาร') }}</dt><dd class="bank-name">@if ($account->bankLogo())<img class="bank-logo" src="{{ $account->bankLogo() }}" alt="" width="28" height="28" loading="lazy">@endif<span>{{ $account->bankDisplayName() }}@if ($account->bankAbbr()) <span class="bank-abbr">{{ $account->bankAbbr() }}</span>@endif</span></dd></div>
             @if (filled($account->holder))
                 <div><dt>{{ __('ชื่อบัญชี') }}</dt><dd>{{ $account->holder }}</dd></div>
             @endif
