@@ -807,6 +807,137 @@
         gap: 0.9rem;
         line-height: 1.9;
     }
+    /* Long letter: 10 lines shown (height set by pages.js), the last ones fading out. */
+    .welcome-body.is-clamped {
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.8em), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 3.8em), transparent);
+    }
+    .welcome-more {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+    }
+    .welcome-more[hidden] {
+        display: none;
+    }
+    .welcome-more .btn svg {
+        transition: transform 0.25s ease;
+    }
+    .welcome-more .btn:hover svg {
+        transform: translateX(3px);
+    }
+    .welcome-minutes {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    /* Reading view for the whole letter: a panel from the right, full screen on phones. */
+    dialog.reader {
+        width: min(820px, 100%);
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        margin: 0 0 0 auto;
+        padding: 0;
+        border: 0;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: -30px 0 80px -30px rgb(0 0 0 / 0.5);
+        overscroll-behavior: contain;
+    }
+    dialog.reader[open] {
+        animation: reader-in 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    dialog.reader::backdrop {
+        background: rgb(20 12 8 / 0.55);
+        backdrop-filter: blur(3px);
+    }
+    @keyframes reader-in {
+        from {
+            transform: translateX(40px);
+            opacity: 0;
+        }
+    }
+    html.reader-open {
+        overflow: hidden;
+    }
+    .reader-scroll {
+        height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .reader-bar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem clamp(1.25rem, 5vw, 3rem);
+        padding-top: max(0.7rem, env(safe-area-inset-top));
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+    }
+    .reader-progress {
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        width: 100%;
+        height: 2px;
+        background: var(--accent);
+        transform-origin: left;
+        transform: scaleX(0);
+    }
+    .reader-close {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--heading);
+        cursor: pointer;
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    .reader-close:hover {
+        background: var(--band);
+    }
+    .reader-close:active {
+        transform: scale(0.94);
+    }
+    .reader-body {
+        display: grid;
+        gap: 1.25rem;
+        padding: clamp(1.5rem, 5vw, 3rem) clamp(1.25rem, 6vw, 4rem) calc(3rem + env(safe-area-inset-bottom));
+    }
+    .reader-photo {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        border-radius: 22px;
+        margin-bottom: 0.5rem;
+    }
+    .reader-body h2 {
+        font-size: clamp(1.55rem, 3.4vw, 2.15rem);
+    }
+    .reader-text {
+        display: grid;
+        gap: 1.15rem;
+        font-size: 1.08rem;
+        line-height: 2;
+    }
+    .reader-body .signature {
+        margin-top: 1rem;
+    }
     .signature {
         margin-top: 0.5rem;
         font-family: 'Georgia', 'Times New Roman', serif;

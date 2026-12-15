@@ -82,7 +82,8 @@ class HomeContent extends Page
                 Tabs::make('home')->tabs([
                     Tab::make('สารจากเจ้าของสวน')->schema([
                         TranslatableFields::make('welcome_heading', 'หัวข้อ', maxLength: 200),
-                        TranslatableFields::make('welcome_body', 'ข้อความ (เว้นบรรทัดว่างเพื่อขึ้นย่อหน้าใหม่)', textarea: true, maxLength: 4000),
+                        // Long letters are shortened to 10 lines on the home page and read in full in a reading view.
+                        TranslatableFields::make('welcome_body', 'ข้อความ (เว้นบรรทัดว่างเพื่อขึ้นย่อหน้าใหม่ · ถ้ายาวเกิน 13 บรรทัด หน้าแรกจะแสดง 10 บรรทัดพร้อมปุ่ม "อ่านสารฉบับเต็ม")', textarea: true, maxLength: 10000),
                         FileUpload::make('image')
                             ->label('รูปประกอบ')
                             ->helperText('รูปแนวนอนจะสวยที่สุด ขนาดไม่เกิน 4 MB')

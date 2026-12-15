@@ -206,3 +206,97 @@ export function initCountUp() {
 
     numbers.forEach((el) => observer.observe(el));
 }
+
+// Home "owner's message": a letter longer than 13 lines shows its first 10 lines and a
+// button that opens the whole letter in a reading view. Lines are measured as shown, so
+// the cut follows the screen width, the web fonts and the visitor's text size.
+const WELCOME_LIMIT = 13;
+const WELCOME_SHOWN = 10;
+
+export function initWelcomeReader() {
+    const section = document.querySelector('[data-welcome]');
+    const body = section?.querySelector('[data-welcome-body]');
+    const more = section?.querySelector('[data-welcome-more]');
+    const reader = section?.querySelector('[data-welcome-reader]');
+    if (!body || !more || !reader || typeof reader.showModal !== 'function') return;
+
+    const scroller = reader.querySelector('[data-reader-scroll]');
+    const text = reader.querySelector('[data-reader-text]');
+    const progress = reader.querySelector('[data-reader-progress]');
+    let lastKey = '';
+
+    const lineHeight = (el) => {
+        const style = getComputedStyle(el);
+        const px = parseFloat(style.lineHeight);
+        return Number.isFinite(px) ? px : parseFloat(style.fontSize) * 1.9;
+    };
+
+    // The real lines of a paragraph as the browser laid them out (one entry per line, by its
+    // middle), so mixed Thai/Latin lines of slightly different heights are still counted right.
+    const linesOf = (p) => {
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        const middles = [];
+        for (const rect of range.getClientRects()) {
+            if (!rect.width || !rect.height) continue;
+            const middle = rect.top + rect.height / 2;
+            const last = middles[middles.length - 1];
+            if (last === undefined || middle - last > rect.height / 2) middles.push(middle);
+            else middles[middles.length - 1] = (last + middle) / 2;
+        }
+        return middles;
+    };
+
+    const measure = () => {
+        const key = `${body.clientWidth}|${getComputedStyle(document.documentElement).fontSize}|${body.textContent.length}`;
+        if (key === lastKey) return;
+        lastKey = key;
+
+        body.classList.remove('is-clamped');
+        body.style.maxHeight = '';
+        const paragraphs = [...body.children];
+        if (!paragraphs.length) return;
+
+        const lines = paragraphs.flatMap(linesOf);
+        if (lines.length <= WELCOME_LIMIT) {
+            more.hidden = true;
+            return;
+        }
+
+        // End of the 10th line box: its middle plus half a line height.
+        const cut = lines[WELCOME_SHOWN - 1] + lineHeight(paragraphs[0]) / 2 - body.getBoundingClientRect().top;
+        body.style.maxHeight = `${Math.ceil(cut)}px`;
+        body.classList.add('is-clamped');
+        more.hidden = false;
+    };
+
+    const open = () => {
+        if (!text.childElementCount) {
+            [...body.children].forEach((p) => text.append(p.cloneNode(true)));
+        }
+        reader.showModal();
+        document.documentElement.classList.add('reader-open');
+        scroller.scrollTop = 0;
+        progress.style.transform = 'scaleX(0)';
+    };
+
+    section.querySelector('[data-welcome-open]').addEventListener('click', open);
+    reader.querySelector('[data-reader-close]').addEventListener('click', () => reader.close());
+    // A click on the dimmed area beside the panel closes it.
+    reader.addEventListener('click', (event) => {
+        if (event.target === reader) reader.close();
+    });
+    reader.addEventListener('close', () => document.documentElement.classList.remove('reader-open'));
+    scroller.addEventListener('scroll', () => {
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scroller.scrollTop / max) : 0})`;
+    }, { passive: true });
+
+    measure();
+    // Re-measure when the layout or text size changes, and once the web fonts have loaded.
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(section);
+    document.fonts?.ready.then(() => {
+        lastKey = '';
+        measure();
+    });
+}

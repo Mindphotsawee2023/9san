@@ -45,24 +45,66 @@
     </section>
 
     @if ($welcome)
-        <section class="section" aria-labelledby="welcome-title">
+        @php
+            $welcomeImage = media_url(($welcome['image'] ?? null) ?: 'images/tava-garden-real.webp');
+            $welcomeBody = (string) localized($welcome['body'] ?? null);
+            $welcomeParagraphs = array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/', $welcomeBody)), 'strlen'));
+            // About 1,000 characters a minute (Thai or English).
+            $welcomeMinutes = max(1, (int) round(mb_strlen($welcomeBody) / 1000));
+        @endphp
+        {{--
+            A letter longer than 13 lines shows its first 10 lines and a "read the whole letter" button;
+            resources/js/pages.js (initWelcomeReader) measures the lines and opens the reading view.
+            Without JavaScript the whole letter shows and the button stays hidden.
+        --}}
+        <section class="section welcome" aria-labelledby="welcome-title" data-welcome>
             <div class="container-site welcome-grid">
                 <figure class="welcome-figure">
-                    <img src="{{ media_url(($welcome['image'] ?? null) ?: 'images/tava-garden-real.webp') }}" width="1477" height="1108"
+                    <img src="{{ $welcomeImage }}" width="1477" height="1108"
                          alt="{{ localized($welcome['caption'] ?? null) }}" loading="lazy">
-                    <figcaption>{{ localized($welcome['caption'] ?? null) }}</figcaption>
+                    @if (filled(localized($welcome['caption'] ?? null)))
+                        <figcaption>{{ localized($welcome['caption'] ?? null) }}</figcaption>
+                    @endif
                 </figure>
                 <div class="welcome-copy">
                     <span class="chip">{{ __('สารจากเจ้าของสวน') }}</span>
                     <h2 id="welcome-title">{{ localized($welcome['heading'] ?? null) }}</h2>
-                    <div class="welcome-body">
-                        @foreach (preg_split('/\n\s*\n/', localized($welcome['body'] ?? null)) as $paragraph)
+                    <div class="welcome-body" id="welcome-body" data-welcome-body>
+                        @foreach ($welcomeParagraphs as $paragraph)
                             <p>{{ $paragraph }}</p>
                         @endforeach
+                    </div>
+                    <div class="welcome-more" data-welcome-more hidden>
+                        <button class="btn btn-primary" type="button" data-welcome-open aria-haspopup="dialog" aria-controls="welcome-reader">
+                            {{ __('อ่านสารฉบับเต็ม') }}
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                        </button>
+                        <span class="welcome-minutes">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            {{ __('อ่านประมาณ :minutes นาที', ['minutes' => $welcomeMinutes]) }}
+                        </span>
                     </div>
                     <p class="signature" lang="en">{{ $welcome['signature'] ?? '' }}<small>{{ localized($welcome['role'] ?? null) }}</small></p>
                 </div>
             </div>
+
+            <dialog class="reader" id="welcome-reader" aria-labelledby="welcome-reader-title" data-welcome-reader>
+                <div class="reader-scroll" data-reader-scroll>
+                    <div class="reader-bar">
+                        <span class="chip">{{ __('สารจากเจ้าของสวน') }}</span>
+                        <button class="reader-close" type="button" data-reader-close aria-label="{{ __('ปิดหน้าอ่าน') }}">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                        <span class="reader-progress" data-reader-progress aria-hidden="true"></span>
+                    </div>
+                    <article class="reader-body">
+                        <img class="reader-photo" src="{{ $welcomeImage }}" width="1477" height="1108" alt="{{ localized($welcome['caption'] ?? null) }}" loading="lazy">
+                        <h2 id="welcome-reader-title">{{ localized($welcome['heading'] ?? null) }}</h2>
+                        <div class="reader-text" data-reader-text></div>
+                        <p class="signature" lang="en">{{ $welcome['signature'] ?? '' }}<small>{{ localized($welcome['role'] ?? null) }}</small></p>
+                    </article>
+                </div>
+            </dialog>
         </section>
     @endif
 

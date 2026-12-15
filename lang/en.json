@@ -406,5 +406,8 @@
     "กรุณาเลือกบัญชีที่โอนเงิน": "Please choose the account you pay into",
     "บัญชีที่เลือกใช้ไม่ได้แล้ว กรุณาเลือกบัญชีใหม่": "That account is no longer available. Please choose another.",
     "ขนาดตัวอักษร": "Text size",
-    "คืนค่าเดิม": "Reset"
+    "คืนค่าเดิม": "Reset",
+    "อ่านสารฉบับเต็ม": "Read the full note",
+    "อ่านประมาณ :minutes นาที": "About :minutes min read",
+    "ปิดหน้าอ่าน": "Close the reading view"
 }

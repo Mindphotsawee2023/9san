@@ -116,6 +116,43 @@ class AdminContentTest extends TestCase
         $this->get('/')->assertOk()->assertSee('ยินดีต้อนรับสู่สวนของเรา')->assertSee(asset($before['image']), false);
     }
 
+    public function test_the_owners_letter_takes_up_to_10000_characters(): void
+    {
+        $this->actingAs($this->owner);
+        $long = str_repeat('ความฝันของสวน ', 600)."\n\n".'ย่อหน้าสุดท้าย';   // about 8,400 characters
+
+        Livewire::test(HomeContent::class)
+            ->fillForm(['welcome_body' => ['th' => $long, 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(trim($long), Setting::get('pages', 'owner_welcome')['body']['th']);
+
+        Livewire::test(HomeContent::class)
+            ->fillForm(['welcome_body' => ['th' => str_repeat('ก', 10001), 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasFormErrors(['welcome_body.th']);
+    }
+
+    public function test_home_letter_has_a_reading_view_and_paragraphs(): void
+    {
+        Setting::put('pages', 'owner_welcome', [
+            'body' => ['th' => "ย่อหน้าแรก <b>ไม่ใช่ตัวหนา</b>\r\n\r\nย่อหน้าที่สอง\n\n\n\nย่อหน้าที่สาม"],
+        ] + Setting::get('pages', 'owner_welcome'));
+
+        $page = $this->get('/')->assertOk();
+        $html = $page->getContent();
+        // Paragraphs split on blank lines (Windows or Unix), no empty ones, text escaped.
+        $this->assertSame(3, substr_count(explode('data-welcome-more', explode('data-welcome-body>', $html)[1])[0], '<p>'));
+        $page->assertSee('&lt;b&gt;ไม่ใช่ตัวหนา&lt;/b&gt;', false)
+            ->assertSee('data-welcome-more hidden', false)
+            ->assertSee('อ่านสารฉบับเต็ม')
+            ->assertSee('อ่านประมาณ 1 นาที')
+            ->assertSee('<dialog class="reader" id="welcome-reader"', false)
+            ->assertSee('aria-label="ปิดหน้าอ่าน"', false);
+
+        $this->get('/?lang=en')->assertSee('Read the full note')->assertSee('Close the reading view');
+    }
+
     public function test_an_uploaded_home_image_is_served_from_storage(): void
     {
         $this->actingAs($this->owner);
