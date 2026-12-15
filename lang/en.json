@@ -404,5 +404,7 @@
     "พื้นที่นี้ยังไม่มีบัญชีรับเงิน ชำระตามที่เจ้าของสวนแจ้งหลังยืนยันการจอง": "This space has no payment account yet. Pay as the owner tells you after confirming the booking.",
     "โอนเข้าบัญชี": "Paid into",
     "กรุณาเลือกบัญชีที่โอนเงิน": "Please choose the account you pay into",
-    "บัญชีที่เลือกใช้ไม่ได้แล้ว กรุณาเลือกบัญชีใหม่": "That account is no longer available. Please choose another."
+    "บัญชีที่เลือกใช้ไม่ได้แล้ว กรุณาเลือกบัญชีใหม่": "That account is no longer available. Please choose another.",
+    "ขนาดตัวอักษร": "Text size",
+    "คืนค่าเดิม": "Reset"
 }

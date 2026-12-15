@@ -22,15 +22,19 @@
         // Apply the saved display choice before the page paints.
         window.MomentsToneFonts = @json($toneFonts);
         (function () {
-            var d = document.documentElement, tone = 'a', mode = 'light';
+            var d = document.documentElement, tone = 'a', mode = 'light', size = '100';
             try {
                 tone = localStorage.getItem('moments.tone') || 'a';
                 mode = localStorage.getItem('moments.mode') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                size = localStorage.getItem('moments.size') || '100';
             } catch (e) {}
             if (!/^[abc]$/.test(tone)) tone = 'a';
             if (mode !== 'dark') mode = 'light';
+            // Text size in percent: 90-130 in steps of 5, anything else means 100.
+            size = /^\d{2,3}$/.test(size) && +size >= 90 && +size <= 130 && +size % 5 === 0 ? +size : 100;
             d.dataset.tone = tone;
             d.dataset.mode = mode;
+            if (size !== 100) d.style.setProperty('--text-scale', size / 100);
             var href = window.MomentsToneFonts[tone];
             if (href) document.write('<link rel="stylesheet" data-tone-font="' + tone + '" href="' + href + '">');
         })();

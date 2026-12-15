@@ -34,6 +34,22 @@
                 @endforeach
             </div>
         </div>
+
+        <div>
+            <div class="fab-label-row">
+                <label class="fab-label" for="text-size">{{ __('ขนาดตัวอักษร') }}</label>
+                <span class="fab-size-actions">
+                    <button type="button" class="fab-reset" data-size-reset hidden>{{ __('คืนค่าเดิม') }}</button>
+                    <output class="fab-size-value" for="text-size" data-size-value>100%</output>
+                </span>
+            </div>
+            @php $glyph = app()->getLocale() === 'th' ? 'ก' : 'A'; @endphp
+            <div class="fab-size">
+                <span class="fab-size-small" aria-hidden="true">{{ $glyph }}</span>
+                <input type="range" id="text-size" min="90" max="130" step="5" value="100" data-set-size aria-valuetext="100%">
+                <span class="fab-size-large" aria-hidden="true">{{ $glyph }}</span>
+            </div>
+        </div>
     </div>
 
     <button class="fab-trigger" type="button" data-fab-trigger aria-controls="theme-panel" aria-expanded="false"

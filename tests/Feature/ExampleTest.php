@@ -32,6 +32,19 @@ class ExampleTest extends TestCase
         $this->get('/?lang=zh-CN')->assertOk()->assertSee('从回忆到有意义的空间');
     }
 
+    public function test_display_panel_has_a_text_size_slider(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('ขนาดตัวอักษร')
+            ->assertSee('type="range" id="text-size" min="90" max="130" step="5" value="100" data-set-size', false)
+            ->assertSee('<label class="fab-label" for="text-size">', false)
+            // Saved size is applied in <head> before paint.
+            ->assertSee("localStorage.getItem('moments.size')", false);
+
+        $this->get('/?lang=en')->assertSee('Text size')->assertSee('Reset');
+        $this->get('/?lang=zh-CN')->assertSee('字体大小')->assertSee('恢复默认');
+    }
+
     public function test_menu_pages_do_not_break(): void
     {
         foreach (['/gallery', '/stories', '/courses', '/contact', '/feedback'] as $url) {
