@@ -74,9 +74,8 @@
                         <li>
                             <div class="contact-item">
                                 <span class="contact-icon is-line" aria-hidden="true" lang="en">ID</span>
-                                <span><small>LINE ID</small><strong>{{ $lineId }}</strong></span>
-                                <button type="button" class="keep-btn contact-copy" data-copy="{{ $lineId }}"
-                                        data-copied="{{ __('คัดลอกแล้ว') }}">{{ __('คัดลอก') }}</button>
+                                <span><small>LINE ID</small><strong data-copy-text>{{ $lineId }}</strong></span>
+                                @include('partials.copy-button', ['value' => $lineId, 'class' => 'contact-copy'])
                             </div>
                         </li>
                     @endif

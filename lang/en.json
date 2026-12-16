@@ -172,7 +172,6 @@
     "ธนาคาร": "Bank",
     "ชื่อบัญชี": "Account name",
     "เลขที่บัญชี": "Account number",
-    "QR สำหรับชำระเงิน": "Payment QR code",
     "แนบสลิปการโอนเงิน": "Attach transfer slip",
     "JPEG, PNG, WebP หรือ PDF ไม่เกิน 4 MB · เจ้าของสวนจะตรวจสอบเงินเข้าก่อนยืนยันที่นั่ง": "JPEG, PNG, WebP or PDF up to 4 MB · the owner checks the payment before confirming your seat",
     "ยินยอมให้ประกาศชื่อในรายชื่อผู้ชำระค่าเรียนแล้ว (แสดงชื่อ และย่อนามสกุล)": "I agree to be listed among paid learners (first name and surname initial only)",
@@ -400,7 +399,6 @@
     "เลือกบัญชีที่โอนเงิน": "Choose the account you pay into",
     "เลือกพื้นที่ก่อน แล้วระบบจะแสดงบัญชีสำหรับพื้นที่นั้น": "Choose a space first to see its accounts",
     "เลือกบัญชีที่คุณโอนเงินเข้า เพื่อให้ตรวจยอดได้ถูกต้อง": "Choose the account you transfer to, so the payment can be checked",
-    "QR สำหรับชำระเงิน :bank": "Payment QR code, :bank",
     "พื้นที่นี้ยังไม่มีบัญชีรับเงิน ชำระตามที่เจ้าของสวนแจ้งหลังยืนยันการจอง": "This space has no payment account yet. Pay as the owner tells you after confirming the booking.",
     "โอนเข้าบัญชี": "Paid into",
     "กรุณาเลือกบัญชีที่โอนเงิน": "Please choose the account you pay into",
@@ -409,5 +407,15 @@
     "คืนค่าเดิม": "Reset",
     "อ่านสารฉบับเต็ม": "Read the full note",
     "อ่านประมาณ :minutes นาที": "About :minutes min read",
-    "ปิดหน้าอ่าน": "Close the reading view"
+    "ปิดหน้าอ่าน": "Close the reading view",
+    ":count บัญชี": "Accounts: :count",
+    "เลือกธนาคาร แล้วเลือกบัญชีที่คุณโอนเงินเข้า เพื่อให้ตรวจยอดได้ถูกต้อง": "Choose the bank, then the account you transfer to, so we can match your payment.",
+    "กรุณาเลือกธนาคาร แล้วเลือกบัญชีที่คุณโอนเงินเข้า": "Please choose a bank, then the account you transfer to.",
+    "สแกนจ่ายผ่านแอปธนาคาร": "Scan to pay in your banking app",
+    "แสดง QR": "Show QR",
+    "ปิด QR Code": "Close the QR code",
+    "สแกนด้วยแอปธนาคาร หรือบันทึกรูปไว้แล้วเลือกรูปนี้ในแอป": "Scan it with your banking app, or save the image and pick it in the app.",
+    "บันทึกรูป QR": "Save QR image",
+    "กด Ctrl+C": "Press Ctrl+C",
+    "กดค้างที่ตัวเลข": "Long-press to copy"
 }

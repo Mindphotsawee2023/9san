@@ -769,6 +769,10 @@
         padding-block: clamp(3rem, 7vw, 5.5rem);
     }
 
+    /* Focused (without a ring) after the header's "หน้าแรก" link, so the next Tab starts here. */
+    .welcome:focus {
+        outline: none;
+    }
     .welcome-grid {
         display: grid;
         gap: clamp(2rem, 5vw, 4rem);
@@ -2410,29 +2414,214 @@
         overflow-wrap: anywhere;
     }
     .pay-card-head small,
-    .pay-card .payment-number small {
+    .pay-card .payment-number small,
+    .payment-rows .payment-number small {
         color: var(--muted);
         font-size: 0.85rem;
     }
-    .pay-card .payment-number {
+    .pay-card .payment-number,
+    .payment-rows .payment-number {
         justify-content: space-between;
     }
     /* Label above the number, so number and copy button stay on one line on phones. */
-    .pay-card .payment-number > span {
+    .pay-card .payment-number > span,
+    .payment-rows .payment-number > span {
         display: grid;
         min-width: 0;
         overflow-wrap: anywhere;
     }
-    .pay-card .payment-qr {
-        width: 150px;
-        justify-self: start;
+    .payment-rows {
+        display: grid;
+        gap: 0.6rem;
     }
-    .payment-qr {
-        width: 180px;
-        justify-self: center;
+    a.keep-btn {
+        text-decoration: none;
+        flex: none;
+    }
+
+    /* Bank first: one button per bank, then the chosen bank's accounts (initPayChoice). */
+    .pay-banks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+        gap: 0.6rem;
+    }
+    .pay-banks[hidden],
+    .pay-group[hidden],
+    .pay-error[hidden] {
+        display: none;
+    }
+    .pay-bank {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        min-height: 64px;
+        padding: 0.65rem 0.85rem;
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+    .pay-bank[hidden] {
+        display: none;
+    }
+    .pay-bank:active {
+        transform: scale(0.98);
+    }
+    @media (hover: hover) {
+        .pay-bank:hover {
+            border-color: var(--accent);
+        }
+    }
+    .pay-bank:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .pay-bank[aria-pressed='true'] {
+        border-color: var(--primary);
+        box-shadow: 0 14px 30px -20px rgb(var(--shadow) / 0.7);
+    }
+    .pay-bank-text {
+        display: grid;
+        gap: 0.05rem;
+        min-width: 0;
+    }
+    .pay-bank-text strong {
+        color: var(--heading);
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+    .pay-bank-text small {
+        color: var(--muted);
+        font-size: 0.85rem;
+    }
+    .pay-group {
+        display: grid;
+        gap: 0.75rem;
+    }
+    .pay-group-title {
+        margin: 0.4rem 0 0;
+        font-weight: 600;
+        color: var(--heading);
+    }
+    .pay-choice.is-enhanced .pay-group-title {
+        display: none;
+    }
+    .pay-error {
+        margin: 0;
+        padding: 0.6rem 0.9rem;
         border-radius: 12px;
+        background: #f7e3d6;
+        color: #6b2a10;
+        border: 1px solid #e8b9a0;
+        font-weight: 600;
+    }
+    [data-mode='dark'] .pay-error {
+        background: #3d2418;
+        color: #f6c9b0;
+        border-color: #6b3a24;
+    }
+    .bank-logo-plain {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--band);
+        color: var(--primary);
+    }
+    .bank-logo-plain svg {
+        width: 58%;
+        height: 58%;
+    }
+
+    /* QR popup (partials/qr-dialog). */
+    dialog.qr-dialog {
+        width: min(400px, calc(100% - 2rem));
+        max-height: calc(100dvh - 2rem);
+        margin: auto; /* the reset sets margin 0, which pins a modal to the top left */
+        padding: 1.25rem;
+        border: 0;
+        border-radius: 22px;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.55);
+    }
+    dialog.qr-dialog[open] {
+        display: grid;
+        gap: 0.9rem;
+        animation: qr-in 0.22s ease-out;
+    }
+    dialog.qr-dialog::backdrop {
+        background: rgb(20 16 12 / 0.55);
+        backdrop-filter: blur(3px);
+    }
+    @keyframes qr-in {
+        from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.98);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        dialog.qr-dialog[open] {
+            animation: none;
+        }
+    }
+    .qr-dialog-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+    .qr-dialog-head .reader-close svg {
+        width: 20px;
+        height: 20px;
+    }
+    .qr-dialog-kicker {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .qr-dialog-title {
+        margin: 0.1rem 0 0;
+        font-size: 1.15rem;
+        line-height: 1.35;
+        color: var(--heading);
+    }
+    .qr-dialog-holder {
+        margin: 0.15rem 0 0;
+        color: var(--muted);
+    }
+    .qr-dialog-holder:empty {
+        display: none;
+    }
+    .qr-dialog-img {
+        display: block;
+        width: 100%;
+        max-height: 60dvh;
+        object-fit: contain;
+        border-radius: 14px;
         background: #fff;
-        padding: 0.5rem;
+        padding: 0.6rem;
+    }
+    .qr-dialog-note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-align: center;
+    }
+    .qr-dialog-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+    }
+    .qr-dialog-actions .btn {
+        justify-content: center;
+    }
+    html.qr-open {
+        overflow: hidden;
     }
     .hp-field {
         position: absolute;

@@ -26,7 +26,8 @@
         <div class="nav-panel" id="site-nav" data-open="false">
             <nav class="nav-links" aria-label="{{ __('เมนูหลัก') }}">
                 @foreach ($links as $route => $label)
-                    <a href="{{ route($route) }}" @if (request()->routeIs($route, $route.'.*')) aria-current="page" @endif>{{ __($label) }}</a>
+                    {{-- "หน้าแรก" opens the home page at the owner's letter (see initWelcomeJump). --}}
+                    <a href="{{ route($route) }}{{ $route === 'home' ? '#welcome' : '' }}" @if ($route === 'home') data-nav-welcome @endif @if (request()->routeIs($route, $route.'.*')) aria-current="page" @endif>{{ __($label) }}</a>
                 @endforeach
             </nav>
             <div class="nav-actions">

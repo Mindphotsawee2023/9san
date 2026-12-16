@@ -333,10 +333,16 @@ class PaymentAccountTest extends TestCase
 
     public function test_unpaid_booking_shows_the_chosen_account_again(): void
     {
-        $a = $this->account('กสิกรไทย', '555-5-55555-5');
+        $a = $this->account('กสิกรไทย', '5555555555', ['promptpay' => '0812345678', 'qr_path' => 'payments/qr.png']);
         $this->post('/reserve', $this->booking(['payment_account_id' => $a->id]))->assertRedirect('/reserve/done');
 
-        $this->get('/reserve/done')->assertSee('555-5-55555-5')->assertSee('data-copy="5555555555"', false);
+        // Numbers in the usual form, copied as digits; the QR opens in the popup.
+        $this->get('/reserve/done')->assertSee('555-5-55555-5')->assertSee('data-copy="5555555555"', false)
+            ->assertSee('081-234-5678')
+            ->assertSee('แสดง QR')
+            ->assertSee('data-qr-open', false)
+            ->assertSee('<dialog class="qr-dialog"', false)
+            ->assertDontSee('class="payment-qr"', false);
     }
 
     public function test_app_order_refuses_accounts_the_app_does_not_offer(): void

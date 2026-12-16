@@ -76,8 +76,8 @@ class PaymentAccountResource extends Resource
                     ->formatStateUsing(fn (PaymentAccount $record) => $record->bank_name.($record->bankAbbr() ? ' ('.$record->bankAbbr().')' : ''))
                     ->searchable(['bank_name', 'holder', 'account_number', 'promptpay'])
                     ->description(fn (PaymentAccount $record) => collect([
-                        $record->account_number,
-                        $record->promptpay ? 'พร้อมเพย์ '.$record->promptpay : null,
+                        $record->accountNumberDisplay(),
+                        $record->promptpay ? 'พร้อมเพย์ '.$record->promptPayDisplay() : null,
                         $record->holder,
                     ])->filter()->implode(' · '))
                     ->wrap(),

@@ -125,18 +125,225 @@ export function initVersionHistory() {
     });
 }
 
+// Payment account picker (partials/payment-accounts): the customer picks a bank, then one of
+// its accounts. Only the chosen bank's accounts are listed, so a radio of another bank is
+// never left checked. On the booking page reserve.js hides cards by area and then sends
+// "pay:refresh"; banks with no card left are hidden. Without JS every account shows.
+export function initPayChoice() {
+    document.querySelectorAll('[data-pay-choice]').forEach((box) => {
+        const bar = box.querySelector('[data-pay-banks]');
+        if (!bar) return;
+        const buttons = [...bar.querySelectorAll('[data-pay-bank]')];
+        const groups = [...box.querySelectorAll('[data-pay-group]')];
+        const error = box.querySelector('[data-pay-error]');
+        const groupOf = (key) => groups.find((group) => group.dataset.payGroup === key);
+        const liveCards = (group) => [...group.querySelectorAll('.pay-card')].filter((card) => !card.hidden);
+        const radios = [...box.querySelectorAll('input[type="radio"]')];
+        let active = null;
+
+        box.classList.add('is-enhanced');
+
+        function render() {
+            buttons.forEach((button) => {
+                const count = liveCards(groupOf(button.dataset.payBank)).length;
+                button.hidden = count === 0;
+                const label = button.querySelector('[data-pay-count]');
+                if (label) label.textContent = label.dataset.template.replace(':count', count);
+            });
+            const shown = buttons.filter((button) => !button.hidden);
+            const checked = radios.find((radio) => radio.checked);
+            if (checked) active = checked.closest('[data-pay-group]').dataset.payGroup;
+            if (active && !shown.some((button) => button.dataset.payBank === active)) active = null;
+            if (!active && shown.length === 1) active = shown[0].dataset.payBank;
+
+            bar.hidden = shown.length === 0;
+            buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.payBank === active)));
+            groups.forEach((group) => (group.hidden = group.dataset.payGroup !== active));
+
+            // A bank with a single account: that account is the choice.
+            if (active && !checked) {
+                const usable = liveCards(groupOf(active)).filter((card) => !card.querySelector('input').disabled);
+                if (usable.length === 1) usable[0].querySelector('input').checked = true;
+            }
+            if (active && error) error.hidden = true;
+        }
+
+        buttons.forEach((button) =>
+            button.addEventListener('click', () => {
+                const key = button.dataset.payBank;
+                if (key !== active) {
+                    radios.forEach((radio) => {
+                        if (radio.closest('[data-pay-group]').dataset.payGroup !== key) radio.checked = false;
+                    });
+                    active = key;
+                }
+                render();
+            }),
+        );
+        radios.forEach((radio) => {
+            radio.addEventListener('change', () => error && (error.hidden = true));
+            // No bank picked yet: the radios are hidden, so the browser cannot point at them.
+            radio.addEventListener('invalid', (event) => {
+                if (radio.closest('[data-pay-group]').hidden) {
+                    event.preventDefault();
+                    if (error) error.hidden = false;
+                    const first = buttons.find((button) => !button.hidden);
+                    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    first?.focus({ preventScroll: true });
+                }
+            });
+        });
+        box.addEventListener('pay:refresh', render);
+        bar.hidden = false;
+        render();
+    });
+}
+
+// "แสดง QR" opens the account's QR in one shared popup. Without <dialog> support the
+// link simply opens the image.
+export function initQrDialog() {
+    const dialog = document.querySelector('[data-qr-dialog]');
+    const links = document.querySelectorAll('[data-qr-open]');
+    if (!dialog || !links.length || typeof dialog.showModal !== 'function') return;
+
+    const img = dialog.querySelector('[data-qr-img]');
+    const title = dialog.querySelector('[data-qr-title]');
+    const holder = dialog.querySelector('[data-qr-holder-text]');
+    const save = dialog.querySelector('[data-qr-save]');
+    let opener = null;
+
+    links.forEach((link) =>
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            opener = link;
+            title.textContent = link.dataset.qrBank;
+            holder.textContent = link.dataset.qrHolder || '';
+            img.src = link.href;
+            img.alt = `QR Code ${link.dataset.qrBank}`;
+            save.href = link.href;
+            save.setAttribute('download', `QR-${link.dataset.qrBank}${link.href.match(/\.\w+$/)?.[0] || '.png'}`);
+            dialog.showModal();
+            document.documentElement.classList.add('qr-open');
+            dialog.querySelector('[data-qr-close]').focus();
+        }),
+    );
+    dialog.querySelectorAll('[data-qr-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+    // The backdrop: a click on the dialog element itself but outside its box (its padding is inside).
+    dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const r = dialog.getBoundingClientRect();
+        const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+        if (!inside) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+        document.documentElement.classList.remove('qr-open');
+        opener?.focus({ preventScroll: true });
+    });
+}
+
+// The header's "หน้าแรก" link (/#welcome) shows the owner's letter in the middle of the screen,
+// below the sticky header. A block taller than the space left sits just under the header so
+// its heading is never cut. Without JS the browser jumps to the section (scroll-padding-top).
+export function initWelcomeJump() {
+    const section = document.getElementById('welcome');
+    if (!section) return; // other pages: the link simply opens the home page
+    const block = section.querySelector('.welcome-grid') || section;
+    const header = document.querySelector('.site-header');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const targetTop = () => {
+        const headerHeight = header ? header.getBoundingClientRect().height : 0;
+        const room = window.innerHeight - headerHeight;
+        const box = block.getBoundingClientRect();
+        const gap = box.height <= room ? (room - box.height) / 2 : 12;
+        return Math.max(0, Math.round(window.scrollY + box.top - headerHeight - gap));
+    };
+    const go = (smooth) => window.scrollTo({ top: targetTop(), behavior: smooth && !reduce ? 'smooth' : 'auto' });
+
+    document.querySelectorAll('a[data-nav-welcome]').forEach((link) =>
+        link.addEventListener('click', (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            document.querySelector('[data-menu-toggle][aria-expanded="true"]')?.click(); // close the phone menu
+            if (location.hash !== '#welcome') history.pushState(null, '', '#welcome');
+            requestAnimationFrame(() => {
+                go(true);
+                section.focus({ preventScroll: true });
+            });
+        }),
+    );
+
+    if (location.hash !== '#welcome') return;
+    // Arriving from another page: place it now, again once fonts and the letter's 10-line cut
+    // are settled, and once images have loaded, unless the visitor has scrolled meanwhile.
+    let moved = false;
+    const stop = () => (moved = true);
+    ['wheel', 'touchstart', 'keydown'].forEach((type) => window.addEventListener(type, stop, { once: true, passive: true }));
+    const settle = () => !moved && go(false);
+    settle();
+    document.fonts?.ready.then(() => requestAnimationFrame(settle));
+    window.addEventListener('load', () => requestAnimationFrame(settle), { once: true });
+}
+
+// Copy buttons. navigator.clipboard exists only on secure pages (https or localhost), so a
+// plain-http page falls back to a hidden textarea and execCommand('copy'). If both fail,
+// the number next to the button is selected and the button asks to copy by hand.
+async function copyText(text) {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            // Permission refused: try the old way below.
+        }
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.append(area);
+    const focused = document.activeElement;
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+        ok = document.execCommand('copy');
+    } catch {
+        ok = false;
+    }
+    area.remove();
+    focused?.focus?.({ preventScroll: true });
+    return ok;
+}
+
+// Select the shown number ([data-copy-text] in the button's row) so it can be copied by hand.
+function selectNear(button) {
+    const target = button.parentElement.querySelector('[data-copy-text]');
+    if (!target) return;
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+}
+
 export function initCopyButtons() {
     document.querySelectorAll('[data-copy]').forEach((button) => {
         const label = button.textContent;
-        button.addEventListener('click', async () => {
-            try {
-                await navigator.clipboard.writeText(button.dataset.copy);
-                button.textContent = button.dataset.copied;
-                setTimeout(() => {
-                    button.textContent = label;
-                }, 2000);
-            } catch {
-                // Clipboard blocked: the text is still visible to copy by hand.
+        let timer = null;
+        const show = (text) => {
+            button.textContent = text;
+            clearTimeout(timer);
+            timer = setTimeout(() => (button.textContent = label), 2000);
+        };
+        button.addEventListener('click', async (event) => {
+            event.preventDefault(); // never toggles the account card it sits in
+            if (await copyText(button.dataset.copy)) {
+                show(button.dataset.copied);
+            } else {
+                selectNear(button);
+                const touch = window.matchMedia('(pointer: coarse)').matches;
+                show((touch ? button.dataset.copyTouch : button.dataset.copyKeys) || 'Ctrl+C');
             }
         });
     });

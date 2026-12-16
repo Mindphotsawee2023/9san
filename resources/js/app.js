@@ -3,7 +3,7 @@
 
 import { initReserve } from './reserve';
 import { initKeepCode, initMyBookings } from './my-bookings';
-import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initVersionHistory, initWelcomeReader } from './pages';
+import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initPayChoice, initQrDialog, initVersionHistory, initWelcomeJump, initWelcomeReader } from './pages';
 import { initProtect } from './protect';
 
 const root = document.documentElement;
@@ -176,6 +176,8 @@ function focusFormErrors() {
 
 initMenu();
 initFab();
+initPayChoice(); // before initReserve, which refreshes it per area
+initQrDialog();
 initReserve();
 initKeepCode();
 initMyBookings();
@@ -187,6 +189,7 @@ initProtect();
 initVersionHistory();
 initLangMenu();
 initWelcomeReader();
+initWelcomeJump(); // after the reader has cut the letter to its final height
 focusFormErrors();
 
 // The PDF reader is large, so it only loads on pages that show a manual.

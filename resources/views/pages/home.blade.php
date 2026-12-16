@@ -57,7 +57,8 @@
             resources/js/pages.js (initWelcomeReader) measures the lines and opens the reading view.
             Without JavaScript the whole letter shows and the button stays hidden.
         --}}
-        <section class="section welcome" aria-labelledby="welcome-title" data-welcome>
+        {{-- The header's "หน้าแรก" link lands here (#welcome); initWelcomeJump centres the block on screen. --}}
+        <section class="section welcome" id="welcome" tabindex="-1" aria-labelledby="welcome-title" data-welcome>
             <div class="container-site welcome-grid">
                 <figure class="welcome-figure">
                     <img src="{{ $welcomeImage }}" width="1477" height="1108"

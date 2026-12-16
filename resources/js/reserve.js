@@ -114,6 +114,8 @@ export function initReserve() {
         if (visible.length === 1) visible[0].querySelector('input').checked = true;
         if (payHint) payHint.hidden = Boolean(area);
         if (payNone) payNone.hidden = !area || visible.length > 0;
+        // The bank buttons (initPayChoice) follow the cards left for this area.
+        form.querySelector('[data-pay-choice]')?.dispatchEvent(new Event('pay:refresh'));
     }
 
     function renderAll() {

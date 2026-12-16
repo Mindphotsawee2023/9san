@@ -4,12 +4,14 @@ namespace App\Filament\Support;
 
 use App\Models\PaymentAccount;
 use App\Support\Banks;
+use App\Support\ThaiNumbers;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\RawJs;
 use Illuminate\Database\Eloquent\Builder;
 
 /** The account form (accounts page and "add account" from a course, area or app) and the account picker. */
@@ -47,7 +49,13 @@ class PaymentAccountFields
                     ->maxLength(150),
                 TextInput::make('account_number')
                     ->label('เลขที่บัญชี')
+                    ->helperText('10 หลักจะใส่ขีดให้เป็น 123-4-56789-0 · เลขยาวกว่านั้น (เช่น ออมสิน ธ.ก.ส. 12 หลัก) เก็บเป็นตัวเลขตามที่พิมพ์')
                     ->maxLength(50)
+                    // 10 digits: XXX-X-XXXXX-X while typing; longer numbers stay plain digits.
+                    ->mask(RawJs::make(<<<'JS'
+                        $input.replace(/\D/g, '').length > 10 ? '9'.repeat(30) : '999-9-99999-9'
+                        JS))
+                    ->inputMode('numeric')
                     ->regex('/^[0-9\s\-]+$/')
                     ->validationMessages(['regex' => 'ใช้ได้เฉพาะตัวเลข ช่องว่าง และขีด (-)'])
                     ->placeholder('เช่น 123-4-56789-0')
@@ -55,10 +63,21 @@ class PaymentAccountFields
                     ->validationAttribute('เลขที่บัญชี พร้อมเพย์ หรือ QR'),
                 TextInput::make('promptpay')
                     ->label('พร้อมเพย์ (ถ้ามี)')
+                    ->helperText('เบอร์โทร 10 หลัก (081-234-5678) หรือเลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก (1-2345-67890-12-3)')
                     ->maxLength(50)
-                    ->regex('/^[0-9\s\-]+$/')
-                    ->validationMessages(['regex' => 'ใช้ได้เฉพาะตัวเลข ช่องว่าง และขีด (-)'])
-                    ->placeholder('เบอร์โทรหรือเลขประจำตัวผู้เสียภาษี'),
+                    // A phone number until it is clearly a 13-digit ID (more than 10 digits, or not starting with 0).
+                    ->mask(RawJs::make(<<<'JS'
+                        (($d) => $d.length > 10 || ($d.length > 0 && $d[0] !== '0') ? '9-9999-99999-99-9' : '999-999-9999')($input.replace(/\D/g, ''))
+                        JS))
+                    ->inputMode('numeric')
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (filled($value) && ! ThaiNumbers::isPromptPay($value)) {
+                            $fail(strlen(ThaiNumbers::digits($value)) === 13
+                                ? 'เลข 13 หลักนี้ไม่ถูกต้อง (หลักสุดท้ายไม่ตรง) กรุณาตรวจสอบอีกครั้ง'
+                                : 'พร้อมเพย์ต้องเป็นเบอร์โทร 10 หลักที่ขึ้นต้นด้วย 0 หรือเลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก');
+                        }
+                    })
+                    ->placeholder('เบอร์โทร หรือเลขบัตรประชาชน/เลขผู้เสียภาษี'),
             ]),
             FileUpload::make('qr_path')
                 ->label('QR Code รับเงิน (ถ้ามี)')

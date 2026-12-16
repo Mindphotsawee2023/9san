@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Banks;
+use App\Support\ThaiNumbers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +40,9 @@ class PaymentAccount extends Model
                 $value = trim((string) $account->{$field});
                 $account->{$field} = $value === '' ? null : $value;
             }
+            // Numbers are kept in their usual written form (App\Support\ThaiNumbers).
+            $account->account_number = ThaiNumbers::account($account->account_number);
+            $account->promptpay = ThaiNumbers::promptPay($account->promptpay);
             // A listed bank always carries its own name; anything else is "another bank".
             if (Banks::has($account->bank_code)) {
                 $account->bank_name = Banks::LIST[$account->bank_code]['th'];
@@ -140,12 +144,29 @@ class PaymentAccount extends Model
         return Banks::name($this->bank_code) ?? (string) $this->bank_name;
     }
 
+    /** Account number as it is usually written (also for accounts saved before formatting existed). */
+    public function accountNumberDisplay(): ?string
+    {
+        return ThaiNumbers::account($this->account_number);
+    }
+
+    public function promptPayDisplay(): ?string
+    {
+        return ThaiNumbers::promptPay($this->promptpay);
+    }
+
+    /** Key that groups accounts by bank on the payment pages: the bank code, or the typed name. */
+    public function bankGroupKey(): string
+    {
+        return Banks::has($this->bank_code) ? $this->bank_code : 'name:'.mb_strtolower(trim((string) $this->bank_name));
+    }
+
     /** One line for admin pages and the saved copy, e.g. "ธนาคารกสิกรไทย (KBank) · 123-4-56789-0 · สวนเรา". */
     public function label(): string
     {
         return collect([
             $this->bank_name.($this->bankAbbr() ? ' ('.$this->bankAbbr().')' : ''),
-            $this->account_number ?: ($this->promptpay ? 'พร้อมเพย์ '.$this->promptpay : null),
+            $this->accountNumberDisplay() ?: ($this->promptpay ? 'พร้อมเพย์ '.$this->promptPayDisplay() : null),
             $this->holder,
         ])->filter(fn ($part) => filled($part))->implode(' · ');
     }
