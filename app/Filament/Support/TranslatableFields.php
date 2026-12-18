@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Support\SiteProfile;
+use Closure;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,7 +21,12 @@ class TranslatableFields
 {
     public const LOCALES = SiteProfile::LOCALE_NAMES;
 
-    public static function make(string $key, string $label, bool $textarea = false, bool $required = true, int $maxLength = 255): Fieldset
+    /**
+     * With $counter, the limit is checked on save instead of by the browser's maxlength,
+     * which silently cuts pasted text; a live "used / limit" count shows under each field.
+     * $maxLength may then be a closure, so the limit can come from another field.
+     */
+    public static function make(string $key, string $label, bool $textarea = false, bool $required = true, int|Closure $maxLength = 255, bool $counter = false): Fieldset
     {
         $enabled = SiteProfile::locales();
         $fields = [];
@@ -29,9 +35,10 @@ class TranslatableFields
                 ? Textarea::make("{$key}.{$locale}")->rows(4)->autosize()
                 : TextInput::make("{$key}.{$locale}");
 
+            $field = $counter ? self::withCounter($field, $maxLength) : $field->maxLength($maxLength);
+
             $fields[] = $field
                 ->label($language)
-                ->maxLength($maxLength)
                 ->required($required && $locale === 'th')
                 ->placeholder($locale === 'th' ? null : 'เว้นว่างได้ จะแสดงภาษาไทยแทน')
                 ->hidden(! array_key_exists($locale, $enabled))
@@ -41,6 +48,22 @@ class TranslatableFields
         return Fieldset::make($label)
             ->schema($fields)
             ->columns($textarea ? 1 : ['default' => 1, 'lg' => count($enabled)]);
+    }
+
+    private static function withCounter(Textarea|TextInput $field, int|Closure $maxLength): Textarea|TextInput
+    {
+        $limit = fn (): int => (int) value($maxLength);
+        $length = fn (?string $state): int => mb_strlen((string) $state);
+
+        return $field
+            ->live(debounce: 700)
+            ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($limit, $length): void {
+                if (is_string($value) && $length($value) > $limit()) {
+                    $fail('ข้อความยาวเกินกำหนด ('.number_format($limit()).' ตัวอักษร) กรุณาตัดให้สั้นลง หรือเพิ่มจำนวนตัวอักษรสูงสุด');
+                }
+            })
+            ->hint(fn (?string $state) => 'ใช้ไป '.number_format($length($state)).' / '.number_format($limit()).' ตัวอักษร')
+            ->hintColor(fn (?string $state) => $length($state) > $limit() ? 'danger' : 'gray');
     }
 
     /**

@@ -133,6 +133,54 @@ class AdminContentTest extends TestCase
             ->assertHasFormErrors(['welcome_body.th']);
     }
 
+    public function test_the_owner_sets_the_letters_length_limit(): void
+    {
+        $this->actingAs($this->owner);
+
+        // No browser maxlength (it cut pasted text silently); a live count shows instead.
+        Livewire::test(HomeContent::class)
+            ->assertFormSet(['welcome_max_chars' => 10000])
+            ->assertDontSeeHtml('maxlength="10000"')
+            ->assertSee('ใช้ไป')
+            ->assertSee('/ 10,000 ตัวอักษร');
+
+        Livewire::test(HomeContent::class)
+            ->fillForm(['welcome_max_chars' => 2000, 'welcome_body' => ['th' => str_repeat('ก', 2001), 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasFormErrors(['welcome_body.th'])
+            ->assertSee('ข้อความยาวเกินกำหนด (2,000 ตัวอักษร)');
+
+        Livewire::test(HomeContent::class)
+            ->fillForm(['welcome_max_chars' => 20000, 'welcome_body' => ['th' => str_repeat('ก', 15000), 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $welcome = Setting::get('pages', 'owner_welcome');
+        $this->assertSame(20000, $welcome['max_chars']);
+        $this->assertSame(15000, mb_strlen($welcome['body']['th']));
+
+        // The saved limit comes back, and stays within its bounds.
+        Livewire::test(HomeContent::class)
+            ->assertFormSet(['welcome_max_chars' => 20000])
+            ->fillForm(['welcome_max_chars' => 999])
+            ->call('save')
+            ->assertHasFormErrors(['welcome_max_chars'])
+            ->fillForm(['welcome_max_chars' => 50001])
+            ->call('save')
+            ->assertHasFormErrors(['welcome_max_chars']);
+    }
+
+    public function test_each_line_of_the_letter_is_its_own_paragraph(): void
+    {
+        Setting::put('pages', 'owner_welcome', [
+            'body' => ['th' => "บรรทัดหนึ่ง\nบรรทัดสอง\r\nบรรทัดสาม\n   \nบรรทัดสี่"],
+        ] + Setting::get('pages', 'owner_welcome'));
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $body = explode('data-welcome-more', explode('data-welcome-body>', $html)[1])[0];
+        $this->assertSame(4, substr_count($body, '<p>'));
+        $this->assertStringContainsString('<p>บรรทัดสาม</p>', $body);
+    }
+
     public function test_home_letter_has_a_reading_view_and_paragraphs(): void
     {
         Setting::put('pages', 'owner_welcome', [
@@ -141,7 +189,7 @@ class AdminContentTest extends TestCase
 
         $page = $this->get('/')->assertOk();
         $html = $page->getContent();
-        // Paragraphs split on blank lines (Windows or Unix), no empty ones, text escaped.
+        // Blank lines (Windows or Unix) make no empty paragraphs; text is escaped.
         $this->assertSame(3, substr_count(explode('data-welcome-more', explode('data-welcome-body>', $html)[1])[0], '<p>'));
         $page->assertSee('&lt;b&gt;ไม่ใช่ตัวหนา&lt;/b&gt;', false)
             ->assertSee('data-welcome-more hidden', false)

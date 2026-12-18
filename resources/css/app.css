@@ -202,6 +202,24 @@
         margin: 0;
         text-wrap: pretty;
     }
+    /* Text that runs over several lines lines up on both edges; the last line stays at the start,
+       and a one-line paragraph is unchanged. Chrome stretches Thai only at its spaces;
+       inter-character also spreads the letters where supported (Firefox). */
+    p,
+    li {
+        text-align: justify;
+        text-justify: inter-character;
+    }
+    /* Blocks set in the centre keep their text centred. */
+    :is(.section-head, .purpose-closing, .invite-inner, .done-card, .empty-card, .story-signoff, .feedback-thanks, .qr-dialog-note, .pdf-status, .filter-count) :is(p, li) {
+        text-align: inherit;
+    }
+    /* Short help lines on forms and cards stay at the start: stretched over a narrow column
+       their few Thai spaces open into wide gaps. */
+    :is(p, li):is(.hint, .step-subtitle, .info-note, .app-buy-note, .gallery-caption, .area-meta, .course-meta, .ticket-meta, .app-meta),
+    :is(.step-head, label, .hint, .step-subtitle, .info-note, .area-meta, .course-meta, .ticket-meta, .app-meta) :is(p, li) {
+        text-align: start;
+    }
     a {
         color: var(--primary);
     }

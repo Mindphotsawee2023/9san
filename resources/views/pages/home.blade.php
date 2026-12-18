@@ -48,7 +48,7 @@
         @php
             $welcomeImage = media_url(($welcome['image'] ?? null) ?: 'images/tava-garden-real.webp');
             $welcomeBody = (string) localized($welcome['body'] ?? null);
-            $welcomeParagraphs = array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/', $welcomeBody)), 'strlen'));
+            $welcomeParagraphs = array_values(array_filter(array_map('trim', preg_split('/\R/u', $welcomeBody)), 'strlen'));
             // About 1,000 characters a minute (Thai or English).
             $welcomeMinutes = max(1, (int) round(mb_strlen($welcomeBody) / 1000));
         @endphp
