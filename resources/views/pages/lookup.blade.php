@@ -5,81 +5,57 @@
         <div class="container-site page-hero-inner">
             <span class="kicker" lang="en">MY BOOKINGS</span>
             <h1>{{ __('การจองของฉัน') }}</h1>
-            <p>{{ __('ดูรหัสและสถานะการจองพื้นที่และการสมัครเรียนของคุณ') }}</p>
+            <p>{{ __('ดูว่าการจองพื้นที่หรือการสมัครเรียนของคุณถึงขั้นไหนแล้ว') }}</p>
         </div>
     </section>
 
-    <div class="container-site lookup-layout">
-        <section class="step-card" aria-labelledby="device-title">
-            <header class="step-head">
-                <span class="step-no" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
-                </span>
-                <div>
-                    <h2 id="device-title">{{ __('การจองที่บันทึกไว้ในเครื่องนี้') }}</h2>
-                    <p>{{ __('เว็บจำไว้ให้อัตโนมัติเมื่อจองหรือสมัครจากเครื่องนี้') }}</p>
-                </div>
-            </header>
+    <div class="container-site lookup-layout" data-lookup
+         data-find-url="{{ route('lookup.find') }}"
+         data-status-url="{{ route('lookup.status') }}"
+         data-type-code="{{ __('รหัสจอง') }}" data-type-phone="{{ __('เบอร์โทร') }}" data-type-name="{{ __('ชื่อผู้จอง') }}"
+         data-text-searching="{{ __('กำลังค้นหา...') }}"
+         data-text-error="{{ __('ค้นหาไม่สำเร็จ กรุณาลองใหม่') }}"
+         data-text-busy="{{ __('ค้นหาบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่') }}"
+         data-text-remove="{{ __('ลบออกจากเครื่องนี้') }}">
 
-            <div data-my-bookings
-                 data-status-url="{{ route('lookup.status') }}"
-                 data-text-checking="{{ __('กำลังตรวจสอบสถานะ...') }}"
-                 data-text-unknown="{{ __('ไม่พบในระบบ (อาจถูกลบแล้ว)') }}"
-                 data-text-remove="{{ __('ลบออกจากเครื่องนี้') }}"
-                 data-text-offline="{{ __('ตรวจสอบสถานะไม่สำเร็จ แสดงข้อมูลที่บันทึกไว้') }}">
-                <ul class="ticket-list" data-list></ul>
-                <p class="empty-card" data-empty hidden>{{ __('ยังไม่มีการจองที่บันทึกไว้ในเครื่องนี้') }}</p>
+        <aside class="lookup-panel">
+            <div>
+                <h2>{{ __('ค้นหาการจอง') }}</h2>
+                <p class="lookup-lead">{{ __('สถานะอัปเดตเองทุก 1 นาทีขณะเปิดหน้านี้') }}</p>
             </div>
-            <p class="hint">{{ __('ถ้าใช้เครื่องร่วมกับผู้อื่น กด “ลบออกจากเครื่องนี้” หลังใช้งาน') }}</p>
-        </section>
 
-        <section class="step-card" id="find" aria-labelledby="find-title">
-            <header class="step-head">
-                <span class="step-no" aria-hidden="true">
+            <form class="lookup-form" method="get" action="{{ route('lookup') }}" role="search" data-lookup-form>
+                <label class="field-label" for="lookup-q">{{ __('รหัสจอง เบอร์โทร หรือชื่อ') }}</label>
+                <div class="lookup-box">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                </span>
-                <div>
-                    <h2 id="find-title">{{ __('ลืมรหัส? ค้นหาด้วยเบอร์โทร') }}</h2>
-                    <p>{{ __('ใช้เบอร์โทรที่กรอกตอนจอง และวันที่ที่จองไว้ (วันที่มาใช้บริการหรือวันเรียน)') }}</p>
+                    <input id="lookup-q" name="q" type="search" value="{{ $query }}" maxlength="60" autocomplete="off" enterkeyhint="search"
+                           placeholder="{{ __('พิมพ์อย่างน้อย 3 ตัวอักษร') }}" data-lookup-input>
+                    <span class="lookup-type" data-lookup-type hidden></span>
                 </div>
-            </header>
-
-            @if ($errors->any())
-                <div class="form-alert" role="alert" tabindex="-1" id="form-errors">
-                    <ul>
-                        @foreach ($errors->all() as $message)
-                            <li>{{ $message }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
-            <form method="post" action="{{ route('lookup.search') }}#find" class="field-grid lookup-form">
-                @csrf
-                <div class="field">
-                    <label class="field-label" for="lookup-phone">{{ __('โทรศัพท์') }}</label>
-                    <input class="input" id="lookup-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="25"
-                           value="{{ old('phone', $searched['phone'] ?? '') }}" placeholder="08x-xxx-xxxx">
-                </div>
-                <div class="field">
-                    <label class="field-label" for="lookup-date">{{ __('วันที่จองไว้') }}</label>
-                    <input class="input" id="lookup-date" name="date" type="date" required value="{{ old('date', $searched['date'] ?? '') }}">
-                </div>
-                <button class="btn btn-primary" type="submit">{{ __('ค้นหา') }}</button>
+                <button class="btn btn-primary lookup-submit" type="submit">{{ __('ค้นหา') }}</button>
             </form>
 
-            @if ($results !== null)
-                <div class="lookup-results" role="status">
-                    @if ($results->isEmpty())
-                        <p class="empty-card">{{ __('ไม่พบการจองที่ตรงกับเบอร์โทรและวันที่นี้ กรุณาตรวจสอบอีกครั้ง หรือติดต่อเจ้าของสวน') }}</p>
-                    @else
-                        <p class="hint">{{ __('พบ :count รายการ', ['count' => $results->count()]) }}</p>
-                        <ul class="ticket-list">
-                            @foreach ($results as $ticket)
-                                @include('partials.ticket-card', ['ticket' => $ticket])
-                            @endforeach
-                        </ul>
-                    @endif
+            <dl class="lookup-tips">
+                <div><dt>{{ __('รหัสจอง') }}</dt><dd>{{ __('พิมพ์ให้ครบ เช่น WS-261219-K7M3Q') }}</dd></div>
+                <div><dt>{{ __('เบอร์โทร') }}</dt><dd>{{ __('เบอร์ที่กรอกตอนจอง ครบทุกหลัก') }}</dd></div>
+                <div><dt>{{ __('ชื่อ') }}</dt><dd>{{ __('ชื่อที่กรอกตอนจอง (การจองภายใน 30 วันที่ผ่านมาเป็นต้นไป)') }}</dd></div>
+            </dl>
+
+            <div class="lookup-device" data-lookup-saved hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+                <span>{{ __('บันทึกไว้ในเครื่องนี้') }} <b data-lookup-saved-count>0</b> {{ __('รายการ') }}</span>
+                <button type="button" class="lookup-device-btn" data-lookup-show-saved>{{ __('แสดง') }}</button>
+            </div>
+        </aside>
+
+        <section class="lookup-results" aria-label="{{ __('ผลการค้นหา') }}" aria-live="polite" aria-busy="false" data-lookup-results>
+            @if ($search)
+                @include('partials.lookup-results', ['query' => $query, 'search' => $search])
+            @else
+                <div class="lookup-empty">
+                    <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="21" cy="21" r="13"/><path d="M41 41l-10.5-10.5M16 21h10"/></svg>
+                    <h2>{{ __('เริ่มพิมพ์เพื่อค้นหา') }}</h2>
+                    <p>{{ __('ผลจะขึ้นที่นี่ทันทีระหว่างพิมพ์') }}</p>
                 </div>
             @endif
         </section>

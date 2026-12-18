@@ -210,78 +210,210 @@ export function initKeepCode() {
     );
 }
 
-// ---------------------------------------------------------------- my bookings
+// ---------------------------------------------------------------- check my booking
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
+const REFRESH_MS = 60_000;
+const TYPE_DELAY_MS = 400;
+
+/** Same rules as App\Support\BookingSearch::detect(). */
+function searchType(query) {
+    const q = query.trim();
+    if (/^[A-Za-z]{2,4}-/.test(q)) return 'code';
+    if (/^[+\d\s().-]+$/.test(q)) return q.replace(/\D/g, '').length ? 'phone' : null;
+    return [...q].length >= 3 ? 'name' : null;
 }
 
-export function initMyBookings() {
-    const root = document.querySelector('[data-my-bookings]');
+/**
+ * Results that do not fit become a slider of their own: down the column on a wide
+ * screen (the search stays put), across the screen on a phone. CSS sets the direction.
+ */
+function initSlider(scope) {
+    const list = scope.querySelector('[data-track-list]');
+    const nav = scope.querySelector('[data-track-nav]');
+    if (!list || !nav) return;
+
+    const cards = () => [...list.querySelectorAll('[data-track-card]')];
+    // The phone layout lays the cards out in columns; the wide layout stacks them in rows.
+    const across = () => getComputedStyle(list).gridAutoFlow.startsWith('column');
+    // The list is position: relative, so offsets are measured from its own top-left.
+    const offset = (card) => (across() ? card.offsetLeft : card.offsetTop);
+    const position = () => (across() ? list.scrollLeft : list.scrollTop);
+    const current = () => {
+        const at = position() + 8;
+        return Math.max(0, cards().findLastIndex((card) => offset(card) <= at));
+    };
+    const update = () => {
+        const overflow = across() ? list.scrollWidth > list.clientWidth + 1 : list.scrollHeight > list.clientHeight + 1;
+        nav.hidden = !overflow;
+        list.classList.toggle('is-sliding', overflow);
+        const end = across()
+            ? list.scrollLeft + list.clientWidth >= list.scrollWidth - 2
+            : list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+        const index = end ? cards().length - 1 : current();
+        nav.querySelector('[data-track-count]').textContent = `${index + 1} / ${cards().length}`;
+        nav.querySelector('[data-track-prev]').disabled = index === 0;
+        nav.querySelector('[data-track-next]').disabled = index >= cards().length - 1;
+    };
+    const go = (step) => {
+        const target = cards()[Math.min(cards().length - 1, Math.max(0, current() + step))];
+        list.scrollTo({ [across() ? 'left' : 'top']: offset(target), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+
+    nav.querySelector('[data-track-prev]').addEventListener('click', () => go(-1));
+    nav.querySelector('[data-track-next]').addEventListener('click', () => go(1));
+    list.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    new ResizeObserver(update).observe(list);
+    update();
+}
+
+export function initLookup() {
+    const root = document.querySelector('[data-lookup]');
     if (!root) return;
 
     const t = root.dataset;
-    const list = root.querySelector('[data-list]');
-    const empty = root.querySelector('[data-empty]');
+    const form = root.querySelector('[data-lookup-form]');
+    const input = root.querySelector('[data-lookup-input]');
+    const badge = root.querySelector('[data-lookup-type]');
+    const results = root.querySelector('[data-lookup-results]');
+    const savedBox = root.querySelector('[data-lookup-saved]');
 
-    function render(tickets, fresh = {}, offline = false) {
-        list.replaceChildren();
-        empty.hidden = tickets.length > 0;
+    let mode = input.value.trim() ? 'search' : 'idle'; // what the results show: search | saved | idle
+    let shownQuery = input.value.trim();
+    let lastHtml = '';
+    let lastLoad = Date.now();
+    let request = 0;
+    let timer = null;
 
-        tickets.forEach((saved) => {
-            const live = fresh[saved.code];
-            const item = el('li', 'ticket');
-            const top = el('div', 'ticket-top');
-            top.append(el('span', 'ticket-kind', live?.kind_label ?? saved.kindLabel));
-            const chip = el('span', 'status-chip', live ? live.status_label : offline ? t.textOffline : t.textChecking);
-            chip.dataset.state = live ? live.status_state : '';
-            top.append(chip);
-            item.append(top, el('strong', 'ticket-code', saved.code), el('span', 'ticket-title', live?.title ?? saved.title));
-
-            const when = [live?.date_text ?? saved.dateText, live?.time_text ?? saved.timeText].filter(Boolean).join(' · ');
-            if (when) item.append(el('span', 'ticket-when', when));
-            if (live?.payment_label) item.append(el('span', 'ticket-meta', live.payment_label));
-            if (live === null) item.append(el('span', 'ticket-meta', t.textUnknown));
-
-            const remove = el('button', 'ticket-remove', t.textRemove);
-            remove.type = 'button';
-            remove.addEventListener('click', () => {
-                const rest = readTickets().filter((x) => x.code !== saved.code);
-                writeTickets(rest);
-                render(rest, fresh, offline);
-            });
-            item.append(remove);
-            list.append(item);
-        });
+    function showType() {
+        const type = searchType(input.value);
+        badge.hidden = !type;
+        badge.textContent = type ? t[`type${type[0].toUpperCase()}${type.slice(1)}`] : '';
     }
 
-    async function refresh() {
-        const tickets = readTickets();
-        render(tickets);
-        if (!tickets.length) return;
+    function note(text) {
+        const box = document.createElement('div');
+        box.className = 'lookup-note';
+        box.setAttribute('role', 'status');
+        box.textContent = text;
+        results.replaceChildren(box);
+        lastHtml = '';
+    }
 
+    /** Swap in new cards, keeping the slider where it was on a quiet refresh. */
+    function show(html, quiet) {
+        if (quiet && html === lastHtml) return;
+        const list = results.querySelector('[data-track-list]');
+        const keep = quiet && list ? { left: list.scrollLeft, top: list.scrollTop } : null;
+        results.innerHTML = html;
+        lastHtml = html;
+        if (mode === 'saved') addRemoveButtons();
+        if (keep) results.querySelector('[data-track-list]')?.scrollTo(keep);
+        initSlider(results);
+    }
+
+    async function load(url, options, quiet) {
+        const mine = ++request;
+        lastLoad = Date.now();
+        if (!quiet) results.setAttribute('aria-busy', 'true');
         try {
-            const response = await fetch(t.statusUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: JSON.stringify({ items: tickets.map(({ code, phone }) => ({ code, phone })) }),
-            });
+            const response = await fetch(url, { headers: { Accept: 'application/json', ...(options?.headers ?? {}) }, ...options });
+            if (mine !== request) return;
+            if (response.status === 429) {
+                if (!quiet) note(t.textBusy);
+                return;
+            }
             if (!response.ok) throw new Error(String(response.status));
-            const { items } = await response.json();
-            // Codes the server did not return are marked as not found (null).
-            const fresh = Object.fromEntries(tickets.map((x) => [x.code, items[x.code] ?? null]));
-            render(tickets, fresh);
+            show((await response.json()).html, quiet);
         } catch {
-            render(tickets, {}, true);
+            if (mine === request && !quiet) note(t.textError);
+        } finally {
+            if (mine === request) results.setAttribute('aria-busy', 'false');
         }
     }
 
-    refresh();
+    function search(query, quiet = false) {
+        mode = 'search';
+        shownQuery = query;
+        history.replaceState(null, '', `${location.pathname}?q=${encodeURIComponent(query)}`);
+        return load(`${t.findUrl}?q=${encodeURIComponent(query)}`, undefined, quiet);
+    }
+
+    function loadSaved(quiet = false) {
+        const tickets = readTickets();
+        savedBox.hidden = tickets.length === 0;
+        savedBox.querySelector('[data-lookup-saved-count]').textContent = tickets.length;
+        if (!tickets.length) return Promise.resolve();
+        mode = 'saved';
+        return load(t.statusUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body: JSON.stringify({ items: tickets.map(({ code, phone }) => ({ code, phone })) }),
+        }, quiet);
+    }
+
+    function addRemoveButtons() {
+        results.querySelectorAll('[data-track-card]').forEach((card) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'ticket-remove';
+            button.textContent = t.textRemove;
+            button.addEventListener('click', () => {
+                writeTickets(readTickets().filter((x) => x.code !== card.dataset.code));
+                loadSaved().then(() => {
+                    if (!readTickets().length) location.reload();
+                });
+            });
+            card.append(button);
+        });
+    }
+
+    input.addEventListener('input', () => {
+        showType();
+        clearTimeout(timer);
+        const query = input.value.trim();
+        if (query === shownQuery) return;
+        if (query === '') {
+            shownQuery = '';
+            history.replaceState(null, '', location.pathname);
+            if (readTickets().length) loadSaved();
+            return;
+        }
+        if ([...query].length < 3) return;
+        timer = setTimeout(() => search(query), TYPE_DELAY_MS);
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearTimeout(timer);
+        const query = input.value.trim();
+        if (query) search(query);
+    });
+
+    root.querySelector('[data-lookup-show-saved]').addEventListener('click', () => {
+        input.value = '';
+        shownQuery = '';
+        showType();
+        history.replaceState(null, '', location.pathname);
+        loadSaved();
+    });
+
+    // Statuses move on while the page is open: refresh quietly once a minute, only while it is seen.
+    const refresh = () => {
+        if (document.visibilityState !== 'visible' || Date.now() - lastLoad < REFRESH_MS - 1000) return;
+        if (mode === 'search' && shownQuery) search(shownQuery, true);
+        else if (mode === 'saved') loadSaved(true);
+    };
+    setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+
+    showType();
+    if (mode === 'search') {
+        lastHtml = results.innerHTML;
+        initSlider(results);
+        const tickets = readTickets();
+        savedBox.hidden = tickets.length === 0;
+        savedBox.querySelector('[data-lookup-saved-count]').textContent = tickets.length;
+    } else {
+        loadSaved();
+    }
 }

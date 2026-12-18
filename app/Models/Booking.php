@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\KeepsPhoneDigits;
 use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Booking extends Model
 {
+    use KeepsPhoneDigits;
     use RecordsPaymentAccount;
 
     public const STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];

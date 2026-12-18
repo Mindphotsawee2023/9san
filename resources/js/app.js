@@ -2,7 +2,7 @@
 // This file wires up the mobile menu and the Morphing FAB.
 
 import { initReserve } from './reserve';
-import { initKeepCode, initMyBookings } from './my-bookings';
+import { initKeepCode, initLookup } from './my-bookings';
 import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initPayChoice, initQrDialog, initVersionHistory, initWelcomeJump, initWelcomeReader } from './pages';
 import { initProtect } from './protect';
 
@@ -180,7 +180,7 @@ initPayChoice(); // before initReserve, which refreshes it per area
 initQrDialog();
 initReserve();
 initKeepCode();
-initMyBookings();
+initLookup();
 initGallery();
 initCopyButtons();
 initFeedbackForm();

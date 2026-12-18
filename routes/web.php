@@ -21,8 +21,9 @@ Route::get('/reserve/availability', [ReserveController::class, 'availability'])-
 Route::post('/reserve', [ReserveController::class, 'store'])->middleware('throttle:10,1')->name('reserve.store');
 Route::get('/reserve/done', [ReserveController::class, 'done'])->name('reserve.done');
 
-Route::get('/my-bookings', [LookupController::class, 'index'])->name('lookup');
-Route::post('/my-bookings', [LookupController::class, 'search'])->middleware('throttle:10,1')->name('lookup.search');
+// The page also searches without JavaScript (?q=); find answers the box as the visitor types.
+Route::get('/my-bookings', [LookupController::class, 'index'])->middleware('throttle:30,1')->name('lookup');
+Route::get('/my-bookings/find', [LookupController::class, 'find'])->middleware('throttle:20,1')->name('lookup.find');
 Route::post('/my-bookings/status', [LookupController::class, 'status'])->middleware('throttle:30,1')->name('lookup.status');
 
 Route::get('/courses', [CourseController::class, 'index'])->name('courses');

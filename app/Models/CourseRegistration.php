@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\KeepsPhoneDigits;
 use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class CourseRegistration extends Model
 {
+    use KeepsPhoneDigits;
     use RecordsPaymentAccount;
 
     /** waitlist = "interested" request when no open session has a seat; it holds no seat. */

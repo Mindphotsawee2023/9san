@@ -327,25 +327,26 @@ function selectNear(button) {
     selection.addRange(range);
 }
 
+// One listener for the whole page, so buttons added later (search results) copy too.
 export function initCopyButtons() {
-    document.querySelectorAll('[data-copy]').forEach((button) => {
-        const label = button.textContent;
-        let timer = null;
-        const show = (text) => {
-            button.textContent = text;
-            clearTimeout(timer);
-            timer = setTimeout(() => (button.textContent = label), 2000);
-        };
-        button.addEventListener('click', async (event) => {
-            event.preventDefault(); // never toggles the account card it sits in
-            if (await copyText(button.dataset.copy)) {
-                show(button.dataset.copied);
-            } else {
-                selectNear(button);
-                const touch = window.matchMedia('(pointer: coarse)').matches;
-                show((touch ? button.dataset.copyTouch : button.dataset.copyKeys) || 'Ctrl+C');
-            }
-        });
+    const timers = new WeakMap();
+    const show = (button, text) => {
+        button.dataset.copyLabel ??= button.textContent;
+        button.textContent = text;
+        clearTimeout(timers.get(button));
+        timers.set(button, setTimeout(() => (button.textContent = button.dataset.copyLabel), 2000));
+    };
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-copy]');
+        if (!button) return;
+        event.preventDefault(); // never toggles the account card it sits in
+        if (await copyText(button.dataset.copy)) {
+            show(button, button.dataset.copied);
+        } else {
+            selectNear(button);
+            const touch = window.matchMedia('(pointer: coarse)').matches;
+            show(button, (touch ? button.dataset.copyTouch : button.dataset.copyKeys) || 'Ctrl+C');
+        }
     });
 }
 

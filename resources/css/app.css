@@ -211,13 +211,13 @@
         text-justify: inter-character;
     }
     /* Blocks set in the centre keep their text centred. */
-    :is(.section-head, .purpose-closing, .invite-inner, .done-card, .empty-card, .story-signoff, .feedback-thanks, .qr-dialog-note, .pdf-status, .filter-count) :is(p, li) {
+    :is(.section-head, .purpose-closing, .invite-inner, .lookup-empty, .done-card, .empty-card, .story-signoff, .feedback-thanks, .qr-dialog-note, .pdf-status, .filter-count) :is(p, li) {
         text-align: inherit;
     }
     /* Short help lines on forms and cards stay at the start: stretched over a narrow column
        their few Thai spaces open into wide gaps. */
-    :is(p, li):is(.hint, .step-subtitle, .info-note, .app-buy-note, .gallery-caption, .area-meta, .course-meta, .ticket-meta, .app-meta),
-    :is(.step-head, label, .hint, .step-subtitle, .info-note, .area-meta, .course-meta, .ticket-meta, .app-meta) :is(p, li) {
+    :is(p, li):is(.hint, .step-subtitle, .info-note, .app-buy-note, .gallery-caption, .area-meta, .course-meta, .track-next, .track-who, .track-live, .track-privacy, .lookup-note, .app-meta),
+    :is(.step-head, label, .hint, .step-subtitle, .info-note, .area-meta, .course-meta, .track-next, .track-who, .track-live, .track-privacy, .lookup-note, .app-meta) :is(p, li) {
         text-align: start;
     }
     a {
@@ -2727,65 +2727,454 @@
         color: var(--primary);
     }
 
+    /* "Check my booking" (design B): the search stays on the left, each result tracks
+       its booking through four steps. Results that do not fit slide on their own. */
     .lookup-layout {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 1.25rem;
+        align-items: start;
         padding-block: 2rem 4rem;
-        max-width: 860px;
     }
-    .lookup-form {
-        align-items: end;
+    @media (min-width: 900px) {
+        .lookup-layout {
+            grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+            gap: 2rem;
+        }
+        .lookup-panel {
+            position: sticky;
+            top: 96px;
+        }
     }
-    .lookup-form .btn {
-        min-height: 48px;
-    }
-    .lookup-results {
+    .lookup-panel {
         display: grid;
-        gap: 0.75rem;
+        gap: 1rem;
+        min-width: 0;
+        padding: 1.4rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
     }
-    .ticket-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        display: grid;
-        gap: 0.75rem;
+    .lookup-panel h2 {
+        font-size: 1.35rem;
     }
-    .ticket {
-        position: relative;
-        display: grid;
-        gap: 0.2rem;
-        padding: 1rem 1.15rem;
-        border-radius: 18px;
-        border: 1.5px dashed var(--border);
-        background: var(--bg);
-    }
-    .ticket-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-    }
-    .ticket-kind {
-        font-size: 0.8rem;
-        font-weight: 700;
-        letter-spacing: 0.03em;
+    .lookup-lead {
+        margin-top: 0.2rem;
+        font-size: 0.9rem;
         color: var(--muted);
     }
-    .ticket-code {
-        font-size: 1.35rem;
-        letter-spacing: 0.05em;
-        color: var(--heading);
-        font-variant-numeric: tabular-nums;
+    .lookup-form {
+        display: grid;
+        gap: 0.5rem;
     }
-    .ticket-title {
+    .lookup-box {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 54px;
+        padding: 0 0.85rem;
+        border: 1.5px solid var(--border);
+        border-radius: 16px;
+        background: var(--bg);
+        color: var(--muted);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .lookup-box:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+    .lookup-box input {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font: inherit;
+        color: var(--heading);
+    }
+    .lookup-type {
+        flex: none;
+        padding: 0.15rem 0.6rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--primary) 14%, transparent);
+        color: var(--primary);
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .lookup-type[hidden] {
+        display: none;
+    }
+    .lookup-submit {
+        min-height: 46px;
+    }
+    .lookup-tips {
+        display: grid;
+        gap: 0.45rem;
+        margin: 0;
+        font-size: 0.86rem;
+    }
+    .lookup-tips div {
+        display: grid;
+        grid-template-columns: 4.8rem minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+    .lookup-tips dt {
         font-weight: 600;
         color: var(--heading);
     }
-    .ticket-when,
-    .ticket-meta {
+    .lookup-tips dd {
+        margin: 0;
+        color: var(--muted);
+    }
+    .lookup-device {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.75rem 0.9rem;
+        border-radius: 16px;
+        background: var(--band);
+        font-size: 0.88rem;
+        color: var(--chip-ink);
+    }
+    .lookup-device[hidden] {
+        display: none;
+    }
+    .lookup-device span {
+        flex: 1;
+        color: var(--text);
+    }
+    .lookup-device-btn {
+        min-height: 36px;
+        padding: 0.25rem 0.85rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--heading);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .lookup-results {
+        min-width: 0;
+        transition: opacity 0.2s ease;
+    }
+    .lookup-results[aria-busy='true'] {
+        opacity: 0.55;
+    }
+    .lookup-note {
+        padding: 1rem 1.2rem;
+        border-radius: 18px;
+        background: var(--chip-bg);
+        color: var(--chip-ink);
+        font-weight: 600;
+    }
+    .lookup-empty {
+        display: grid;
+        justify-items: center;
+        gap: 0.5rem;
+        padding: 2.5rem 1.5rem;
+        border: 1.5px dashed var(--border);
+        border-radius: 24px;
+        text-align: center;
+        color: var(--muted);
+    }
+    .lookup-empty svg {
+        color: var(--accent);
+    }
+    .lookup-empty h2 {
+        font-size: 1.15rem;
+    }
+    .track-results {
+        display: grid;
+        gap: 0.8rem;
+    }
+    .track-results-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 40px;
+    }
+    .track-live {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
         font-size: 0.9rem;
         color: var(--muted);
+    }
+    .track-live::before {
+        content: '';
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+    }
+    .track-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .track-nav[hidden] {
+        display: none;
+    }
+    .track-nav-btn {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--heading);
+        cursor: pointer;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .track-nav-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        border-color: var(--accent);
+    }
+    .track-nav-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+    .track-count {
+        min-width: 3.2rem;
+        text-align: center;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--heading);
+        font-variant-numeric: tabular-nums;
+    }
+    .track-list {
+        position: relative;
+        display: grid;
+        gap: 1rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .track-list:focus-visible {
+        outline-offset: 4px;
+    }
+    /* Wide screens: the column scrolls on its own once the cards are taller than the screen. */
+    @media (min-width: 900px) {
+        .track-list {
+            max-height: calc(100dvh - 190px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scroll-snap-type: y proximity;
+            scrollbar-gutter: stable;
+        }
+        .track-list.is-sliding {
+            padding-right: 0.35rem;
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+        }
+    }
+    /* Phones: one card at a time, swiped sideways. */
+    @media (max-width: 899.98px) {
+        .track-list {
+            grid-auto-flow: column;
+            grid-auto-columns: 100%;
+            align-items: start;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+        .track-list::-webkit-scrollbar {
+            display: none;
+        }
+    }
+    .track-card {
+        scroll-snap-align: start;
+        text-align: start;
+        display: grid;
+        gap: 0.2rem;
+        padding: 1.3rem 1.4rem 1.1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+    }
+    .track-card[data-cancelled] {
+        background: var(--band);
+    }
+    .track-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .track-top .status-chip {
+        flex: none;
+    }
+    .track-kind {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--chip-ink);
+    }
+    .track-title {
+        font-size: 1.2rem;
+    }
+    .track-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.2rem 1rem;
+        margin-top: 0.2rem;
+        font-size: 0.88rem;
+        color: var(--muted);
+    }
+    .track-facts span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .track-steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin: 1.2rem 0 0.4rem;
+        padding: 0;
+        list-style: none;
+    }
+    .track-steps li {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 0.15rem;
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    /* The line from the step before */
+    .track-steps li + li::before {
+        content: '';
+        position: absolute;
+        top: 15px;
+        right: 50%;
+        width: 100%;
+        height: 3px;
+        background: var(--border);
+    }
+    .track-steps li:is([data-step='done'], [data-step='now'])::before {
+        background: var(--primary);
+    }
+    .track-dot {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        background: var(--surface);
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .track-steps [data-step='done'] .track-dot {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-ink);
+    }
+    .track-steps [data-step='now'] .track-dot {
+        border-color: var(--primary);
+        color: var(--primary);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+    .track-steps b {
+        font-weight: 600;
+    }
+    .track-steps :is([data-step='done'], [data-step='now']) b {
+        color: var(--heading);
+    }
+    .track-steps [data-step='now'] b {
+        color: var(--primary);
+    }
+    .track-steps small {
+        font-size: 0.72rem;
+    }
+    .track-card[data-cancelled] .track-steps {
+        opacity: 0.55;
+    }
+    .track-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.6rem 1rem;
+        margin-top: 0.7rem;
+        padding-top: 0.8rem;
+        border-top: 1px dashed var(--border);
+    }
+    .track-next {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.88rem;
+        color: var(--text);
+    }
+    .track-next svg {
+        flex: none;
+        color: var(--accent);
+    }
+    .track-code {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .track-code-value {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--heading);
+        font-variant-numeric: tabular-nums;
+    }
+    .track-who,
+    .track-privacy {
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    .track-privacy {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    /* Narrow phones: the steps run down the card. */
+    @media (max-width: 520px) {
+        .track-card {
+            padding: 1.1rem;
+        }
+        .track-top {
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .track-steps {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.8rem;
+        }
+        .track-steps li {
+            grid-template-columns: 32px minmax(0, 1fr);
+            justify-items: start;
+            align-items: center;
+            column-gap: 0.75rem;
+            text-align: left;
+        }
+        .track-steps li .track-dot {
+            grid-row: span 2;
+        }
+        .track-steps li + li::before {
+            top: auto;
+            bottom: 50%;
+            right: auto;
+            left: 14.5px;
+            width: 3px;
+            height: calc(100% + 0.8rem);
+        }
     }
     .ticket-remove {
         justify-self: start;
