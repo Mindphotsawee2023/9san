@@ -34,7 +34,8 @@
               data-text-no-slot="{{ __('วันนี้ไม่มีช่วงว่างในพื้นที่นี้ ลองเลือกวันอื่น') }}"
               data-text-loading="{{ __('กำลังตรวจสอบช่วงเวลาว่าง...') }}"
               data-text-error="{{ __('ตรวจสอบช่วงเวลาไม่สำเร็จ กรุณาลองใหม่') }}"
-              data-text-person="{{ __('คน') }}" data-text-baht="{{ __('บาท') }}">
+              data-text-person="{{ __('คน') }}" data-text-baht="{{ __('บาท') }}"
+              data-text-seats="{{ __('เหลือ :count ที่') }}">
             @csrf
             <input type="hidden" name="policy_hash" value="{{ $policyHash }}">
 
@@ -65,7 +66,7 @@
                             $openCount = count(array_filter($info['slots']));
                         @endphp
                         <label class="area-card">
-                            <input type="radio" name="area_id" value="{{ $area->id }}" data-capacity="{{ $area->capacity }}"
+                            <input type="radio" name="area_id" value="{{ $area->id }}" data-capacity="{{ $area->capacity }}" data-shared="{{ $area->exclusive || $area->capacity < 2 ? '0' : '1' }}"
                                    data-name="{{ $area->name }}" @checked($selectedArea === $area->id) required>
                             <span class="area-media" data-variant="{{ $loop->index % 4 }}">
                                 @if ($area->images->isNotEmpty())
@@ -80,7 +81,7 @@
                                     <span class="area-desc">{{ $area->description }}</span>
                                 @endif
                                 <span class="area-meta">
-                                    <span>{{ __('รับได้ :count คน', ['count' => $area->capacity]) }}</span>
+                                    <span>{{ $area->exclusive ? __('เหมาทั้งพื้นที่ · สูงสุด :count คน', ['count' => $area->capacity]) : __('รับได้ :count คน', ['count' => $area->capacity]) }}</span>
                                     <span class="status-chip" data-area-status="{{ $area->id }}" data-state="{{ $info['reason'] ? 'closed' : ($openCount ? 'open' : 'full') }}">
                                         {{ $info['reason'] ?? ($openCount ? __('ว่าง :count ช่วง', ['count' => $openCount]) : __('เต็มแล้ว')) }}
                                     </span>
@@ -152,6 +153,7 @@
                                                data-label="{{ $slot->label }}" @checked($selectedSlot === $slot->id && $open) @disabled(! $open) required>
                                         <span class="slot-time">{{ substr($slot->start_time, 0, 5) }}–{{ substr($slot->end_time, 0, 5) }}</span>
                                         <span class="slot-price">{{ number_format($slot->price) }} {{ __('บาท/คน') }}</span>
+                                        <span class="slot-seats" data-slot-seats hidden></span>
                                     </label>
                                 @endforeach
                             </div>

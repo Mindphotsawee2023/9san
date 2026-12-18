@@ -48,10 +48,17 @@ export function initReserve() {
         const area = selectedArea();
         const info = area && data ? data.areas[area.value] : null;
 
+        // A shared area shows the seats left in each open slot; an exclusive one only open or full.
+        const shared = area?.dataset.shared === '1';
         slotInputs.forEach((input) => {
             const open = info ? Boolean(info.slots[input.value]) : true;
             input.disabled = !open;
             if (!open && input.checked) input.checked = false;
+
+            const seats = input.closest('label').querySelector('[data-slot-seats]');
+            const left = info?.seats?.[input.value];
+            seats.hidden = !(shared && open && left !== undefined);
+            if (!seats.hidden) seats.textContent = t.textSeats.replace(':count', left);
         });
 
         if (!area) {
@@ -69,8 +76,12 @@ export function initReserve() {
         }
     }
 
+    // No more people than the area holds, nor than the seats left in the chosen slot.
     function renderGuests() {
-        const max = Number(selectedArea()?.dataset.capacity || guests.dataset.max);
+        const area = selectedArea();
+        let max = Number(area?.dataset.capacity || guests.dataset.max);
+        const left = area && data ? data.areas[area.value]?.seats?.[selectedSlot()?.value] : undefined;
+        if (left > 0) max = Math.min(max, left);
         [...guests.options].forEach((option) => {
             option.disabled = Number(option.value) > max;
         });
@@ -157,7 +168,12 @@ export function initReserve() {
         }),
     );
     areaInputs.forEach((input) => input.addEventListener('change', renderAll));
-    slotInputs.forEach((input) => input.addEventListener('change', renderSummary));
+    slotInputs.forEach((input) =>
+        input.addEventListener('change', () => {
+            renderGuests();
+            renderSummary();
+        }),
+    );
     guests.addEventListener('change', renderSummary);
 
     form.querySelectorAll('input[name="has_pets"]').forEach((input) =>

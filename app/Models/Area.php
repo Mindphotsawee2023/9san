@@ -21,6 +21,8 @@ class Area extends Model
     {
         return [
             'is_active' => 'boolean',
+            'exclusive' => 'boolean',
+            'capacity' => 'integer',
             'archived_at' => 'datetime',
         ];
     }

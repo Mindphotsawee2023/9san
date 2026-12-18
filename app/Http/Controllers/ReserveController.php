@@ -95,8 +95,13 @@ class ReserveController extends Controller
                 if ($data['guests'] > $area->capacity) {
                     throw ValidationException::withMessages(['guests' => __('พื้นที่นี้รับได้สูงสุด :count คน', ['count' => $area->capacity])]);
                 }
-                if (! $this->availability->isAvailable($area, $date, $slot)) {
+                // Counted under the area lock, so two people cannot fill the last seats together.
+                $left = $this->availability->seatsLeftFor($area, $date, $slot);
+                if ($left === 0) {
                     throw ValidationException::withMessages(['time_slot_id' => __('รอบนี้ไม่ว่างหรือปิดบริการแล้ว กรุณาเลือกช่วงเวลาใหม่')]);
+                }
+                if ($data['guests'] > $left) {
+                    throw ValidationException::withMessages(['guests' => __('รอบนี้เหลือที่ว่าง :count ที่ กรุณาลดจำนวนคนหรือเลือกช่วงเวลาอื่น', ['count' => $left])]);
                 }
 
                 $hasPets = $data['has_pets'] === 'yes';

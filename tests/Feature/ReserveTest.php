@@ -178,6 +178,81 @@ class ReserveTest extends TestCase
         $this->assertSame(0, Booking::count());
     }
 
+    /** @return array<int, int> seats left per slot id in the area */
+    private function seatsLeft(string $area): array
+    {
+        return $this->getJson('/reserve/availability?date='.self::OPEN_DAY)->json('areas.'.$this->area($area)->id.'.seats');
+    }
+
+    public function test_a_shared_area_takes_bookings_until_its_seats_are_full(): void
+    {
+        $this->area('w1')->update(['capacity' => 5]);
+
+        $this->post('/reserve', $this->payload(['guests' => 2]))->assertRedirect('/reserve/done');
+        $this->assertSame(3, $this->seatsLeft('w1')[$this->slot('h10')->id]);
+
+        // More than the seats left is refused with the number left; exactly the rest fits.
+        $this->post('/reserve', $this->payload(['guests' => 4]))
+            ->assertSessionHasErrors(['guests' => 'รอบนี้เหลือที่ว่าง 3 ที่ กรุณาลดจำนวนคนหรือเลือกช่วงเวลาอื่น']);
+        $this->post('/reserve', $this->payload(['guests' => 3]))->assertRedirect('/reserve/done');
+
+        $json = $this->getJson('/reserve/availability?date='.self::OPEN_DAY)->json('areas.'.$this->area('w1')->id);
+        $this->assertSame(0, $json['seats'][$this->slot('h10')->id]);
+        $this->assertFalse($json['slots'][$this->slot('h10')->id]);
+        $this->post('/reserve', $this->payload())->assertSessionHasErrors('time_slot_id');
+        $this->assertSame(2, Booking::count());
+
+        // A cancelled booking gives its seats back.
+        Booking::where('guests', 2)->sole()->cancel();
+        $this->assertSame(2, $this->seatsLeft('w1')[$this->slot('h10')->id]);
+    }
+
+    public function test_overlapping_slots_count_the_most_people_there_at_once(): void
+    {
+        $this->area('w1')->update(['capacity' => 5]);
+        $this->post('/reserve', $this->payload(['time_slot_id' => $this->slot('h09')->id, 'guests' => 3]))->assertRedirect('/reserve/done');
+        $this->post('/reserve', $this->payload(['time_slot_id' => $this->slot('h10')->id, 'guests' => 3]))->assertRedirect('/reserve/done');
+
+        $seats = $this->seatsLeft('w1');
+        // 09–10 and 10–11 never meet, so the morning has 3 people at most: 2 seats left.
+        $this->assertSame(2, $seats[$this->slot('morning')->id]);
+        $this->assertSame(2, $seats[$this->slot('full')->id]);
+        $this->assertSame(2, $seats[$this->slot('h09')->id]);
+        $this->assertSame(5, $seats[$this->slot('h11')->id]);
+        $this->assertSame(5, $seats[$this->slot('afternoon')->id]);
+
+        $this->post('/reserve', $this->payload(['time_slot_id' => $this->slot('morning')->id, 'guests' => 3]))->assertSessionHasErrors('guests');
+        $this->post('/reserve', $this->payload(['time_slot_id' => $this->slot('morning')->id, 'guests' => 2]))->assertRedirect('/reserve/done');
+        $this->assertSame(0, $this->seatsLeft('w1')[$this->slot('h10')->id]);
+    }
+
+    public function test_an_exclusive_area_is_taken_whole_by_one_booking(): void
+    {
+        $this->area('w1')->update(['capacity' => 5, 'exclusive' => true]);
+
+        $this->post('/reserve', $this->payload(['guests' => 1]))->assertRedirect('/reserve/done');
+
+        $seats = $this->seatsLeft('w1');
+        $this->assertSame(0, $seats[$this->slot('h10')->id]);
+        $this->assertSame(0, $seats[$this->slot('morning')->id]);
+        $this->assertSame(5, $seats[$this->slot('h11')->id]);
+        $this->post('/reserve', $this->payload())->assertSessionHasErrors('time_slot_id');
+
+        $this->get('/reserve')->assertSee('เหมาทั้งพื้นที่ · สูงสุด 5 คน')->assertSee('data-shared="0"', false);
+    }
+
+    public function test_the_page_marks_shared_areas_for_the_seat_count(): void
+    {
+        $this->area('w1')->update(['capacity' => 5]);
+
+        $this->get('/reserve')
+            ->assertSee('data-capacity="5" data-shared="1"', false)
+            ->assertSee('data-capacity="1" data-shared="0"', false)
+            ->assertSee('data-text-seats="เหลือ :count ที่"', false)
+            ->assertSee('data-slot-seats hidden', false);
+        $this->get('/reserve?lang=en')->assertSee('data-text-seats=":count seats left"', false);
+    }
+
     public function test_changed_policy_must_be_accepted_again(): void
     {
         $this->post('/reserve', $this->payload(['policy_hash' => str_repeat('0', 64)]))

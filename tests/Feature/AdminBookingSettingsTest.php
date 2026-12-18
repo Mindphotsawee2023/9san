@@ -74,6 +74,21 @@ class AdminBookingSettingsTest extends TestCase
         $this->assertSame(['th' => 'ศาลาริมน้ำ', 'en' => 'Riverside pavilion'], $area->getTranslations('name'));
         $this->assertSame(['th' => 'ร่มรื่น'], $area->getTranslations('description'));
         $this->assertSame('ศาลาริมน้ำ', $area->getTranslation('name', 'zh'));
+        // A new area shares its seats unless the owner switches on "whole area".
+        $this->assertFalse($area->exclusive);
+
+        Livewire::test(CreateArea::class)
+            ->assertSee('เหมาทั้งพื้นที่')
+            ->fillForm([
+                'code' => 'w10',
+                'capacity' => 4,
+                'exclusive' => true,
+                'is_active' => true,
+                'name' => ['th' => 'ห้องส่วนตัว', 'en' => '', 'zh' => ''],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertTrue(Area::where('code', 'w10')->sole()->exclusive);
     }
 
     public function test_editing_an_area_loads_and_replaces_translations(): void

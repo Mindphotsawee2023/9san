@@ -1608,6 +1608,14 @@
         font-size: 0.8rem;
         color: var(--muted);
     }
+    .slot-seats {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--primary);
+    }
+    .slot-chip:has(input:checked) .slot-seats {
+        color: var(--primary-ink);
+    }
     @media (hover: hover) {
         .slot-chip:hover {
             border-color: var(--accent);

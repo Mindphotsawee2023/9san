@@ -417,5 +417,7 @@
     "สแกนด้วยแอปธนาคาร หรือบันทึกรูปไว้แล้วเลือกรูปนี้ในแอป": "Scan it with your banking app, or save the image and pick it in the app.",
     "บันทึกรูป QR": "Save QR image",
     "กด Ctrl+C": "Press Ctrl+C",
-    "กดค้างที่ตัวเลข": "Long-press to copy"
+    "กดค้างที่ตัวเลข": "Long-press to copy",
+    "เหมาทั้งพื้นที่ · สูงสุด :count คน": "Whole area · up to :count",
+    "รอบนี้เหลือที่ว่าง :count ที่ กรุณาลดจำนวนคนหรือเลือกช่วงเวลาอื่น": "Only :count seats are left in this time. Please book fewer people or choose another time."
 }

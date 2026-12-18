@@ -56,7 +56,7 @@ class AreaResource extends Resource
             ->columns(1)
             ->components([
                 Section::make('ข้อมูลพื้นที่')
-                    ->columns(['default' => 1, 'md' => 3])
+                    ->columns(['default' => 1, 'md' => 2, 'xl' => 4])
                     ->schema([
                         TextInput::make('code')
                             ->label('รหัสพื้นที่')
@@ -72,6 +72,11 @@ class AreaResource extends Resource
                             ->maxValue(50)
                             ->default(1)
                             ->required(),
+                        Toggle::make('exclusive')
+                            ->label('เหมาทั้งพื้นที่')
+                            ->helperText('ปิด = แบ่งที่นั่ง: รอบเดียวกันรับได้หลายการจองจนครบจำนวนคน · เปิด = การจอง 1 รายการได้ทั้งพื้นที่ในรอบนั้น')
+                            ->default(false)
+                            ->inline(false),
                         Toggle::make('is_active')
                             ->label('เปิดให้จอง')
                             ->default(true)
@@ -129,7 +134,8 @@ class AreaResource extends Resource
                     ->description(fn (Area $record) => $record->description)
                     ->wrap()
                     ->searchable(),
-                TextColumn::make('capacity')->label('คน/รอบ')->alignCenter()->visibleFrom('md'),
+                TextColumn::make('capacity')->label('คน/รอบ')->alignCenter()->visibleFrom('md')
+                    ->description(fn (Area $record) => $record->exclusive ? 'เหมาทั้งพื้นที่' : 'แบ่งที่นั่ง'),
                 TextColumn::make('upcoming_bookings_count')->label('จองล่วงหน้า')->alignCenter()->visibleFrom('md'),
                 ToggleColumn::make('is_active')
                     ->label('เปิดให้จอง')
