@@ -41,7 +41,8 @@ Route::post('/admin/display-preferences', [DisplayPreferenceController::class, '
 
 Route::get('/gallery', GalleryController::class)->name('gallery');
 
-Route::get('/stories', [StoryController::class, 'index'])->name('stories');
+// The search box asks again as the visitor types (debounced), so allow a steady pace.
+Route::get('/stories', [StoryController::class, 'index'])->middleware('throttle:60,1')->name('stories');
 Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('story')->name('stories.show');
 
 Route::get('/apps', [ShowcaseAppController::class, 'index'])->name('apps');

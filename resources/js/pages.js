@@ -415,6 +415,46 @@ export function initCountUp() {
     numbers.forEach((el) => observer.observe(el));
 }
 
+// The real lines of a paragraph as the browser laid them out (one entry per line, by its
+// middle), so mixed Thai/Latin lines of slightly different heights are still counted right.
+function linesOf(p) {
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const middles = [];
+    for (const rect of range.getClientRects()) {
+        if (!rect.width || !rect.height) continue;
+        const middle = rect.top + rect.height / 2;
+        const last = middles[middles.length - 1];
+        if (last === undefined || middle - last > rect.height / 2) middles.push(middle);
+        else middles[middles.length - 1] = (last + middle) / 2;
+    }
+    return middles;
+}
+
+// Wires a reading-view <dialog class="reader"> (close button, click beside the panel,
+// progress bar) and returns the function that opens it at the top.
+function setUpReader(reader) {
+    const scroller = reader.querySelector('[data-reader-scroll]');
+    const progress = reader.querySelector('[data-reader-progress]');
+
+    reader.querySelector('[data-reader-close]').addEventListener('click', () => reader.close());
+    // A click on the dimmed area beside the panel closes it.
+    reader.addEventListener('click', (event) => {
+        if (event.target === reader) reader.close();
+    });
+    reader.addEventListener('close', () => document.documentElement.classList.remove('reader-open'));
+    scroller.addEventListener('scroll', () => {
+        const max = scroller.scrollHeight - scroller.clientHeight;
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scroller.scrollTop / max) : 0})`;
+    }, { passive: true });
+
+    return () => {
+        reader.showModal();
+        document.documentElement.classList.add('reader-open');
+        scroller.scrollTop = 0;
+        progress.style.transform = 'scaleX(0)';
+    };
+}
 // Home "owner's message": a letter longer than 13 lines shows its first 10 lines and a
 // button that opens the whole letter in a reading view. Lines are measured as shown, so
 // the cut follows the screen width, the web fonts and the visitor's text size.
@@ -428,9 +468,7 @@ export function initWelcomeReader() {
     const reader = section?.querySelector('[data-welcome-reader]');
     if (!body || !more || !reader || typeof reader.showModal !== 'function') return;
 
-    const scroller = reader.querySelector('[data-reader-scroll]');
     const text = reader.querySelector('[data-reader-text]');
-    const progress = reader.querySelector('[data-reader-progress]');
     let lastKey = '';
 
     const lineHeight = (el) => {
@@ -439,21 +477,6 @@ export function initWelcomeReader() {
         return Number.isFinite(px) ? px : parseFloat(style.fontSize) * 1.9;
     };
 
-    // The real lines of a paragraph as the browser laid them out (one entry per line, by its
-    // middle), so mixed Thai/Latin lines of slightly different heights are still counted right.
-    const linesOf = (p) => {
-        const range = document.createRange();
-        range.selectNodeContents(p);
-        const middles = [];
-        for (const rect of range.getClientRects()) {
-            if (!rect.width || !rect.height) continue;
-            const middle = rect.top + rect.height / 2;
-            const last = middles[middles.length - 1];
-            if (last === undefined || middle - last > rect.height / 2) middles.push(middle);
-            else middles[middles.length - 1] = (last + middle) / 2;
-        }
-        return middles;
-    };
 
     const measure = () => {
         const key = `${body.clientWidth}|${getComputedStyle(document.documentElement).fontSize}|${body.textContent.length}`;
@@ -478,31 +501,69 @@ export function initWelcomeReader() {
         more.hidden = false;
     };
 
-    const open = () => {
+    const show = setUpReader(reader);
+    section.querySelector('[data-welcome-open]').addEventListener('click', () => {
         if (!text.childElementCount) {
             [...body.children].forEach((p) => text.append(p.cloneNode(true)));
         }
-        reader.showModal();
-        document.documentElement.classList.add('reader-open');
-        scroller.scrollTop = 0;
-        progress.style.transform = 'scaleX(0)';
-    };
-
-    section.querySelector('[data-welcome-open]').addEventListener('click', open);
-    reader.querySelector('[data-reader-close]').addEventListener('click', () => reader.close());
-    // A click on the dimmed area beside the panel closes it.
-    reader.addEventListener('click', (event) => {
-        if (event.target === reader) reader.close();
+        show();
     });
-    reader.addEventListener('close', () => document.documentElement.classList.remove('reader-open'));
-    scroller.addEventListener('scroll', () => {
-        const max = scroller.scrollHeight - scroller.clientHeight;
-        progress.style.transform = `scaleX(${max > 0 ? Math.min(1, scroller.scrollTop / max) : 0})`;
-    }, { passive: true });
 
     measure();
     // Re-measure when the layout or text size changes, and once the web fonts have loaded.
     if ('ResizeObserver' in window) new ResizeObserver(measure).observe(section);
+    document.fonts?.ready.then(() => {
+        lastKey = '';
+        measure();
+    });
+}
+
+// Home "purposes": a card whose description runs past 5 lines shows 5 (the last ending in
+// an ellipsis) and "อ่านต่อ", which opens the whole text in the same reading view as the
+// owner's letter. Without JavaScript the cards show their full text.
+const PURPOSE_LINES = 5;
+
+export function initPurposeReader() {
+    const grid = document.querySelector('[data-purpose]');
+    const reader = document.querySelector('[data-purpose-reader]');
+    if (!grid || !reader || typeof reader.showModal !== 'function') return;
+
+    const cards = [...grid.querySelectorAll('[data-purpose-card]')].filter((card) => card.querySelector('[data-purpose-text]'));
+    if (!cards.length) return;
+
+    const number = reader.querySelector('[data-reader-number]');
+    const title = reader.querySelector('[data-reader-title]');
+    const text = reader.querySelector('[data-reader-text]');
+    const show = setUpReader(reader);
+    let lastKey = '';
+
+    const measure = () => {
+        const key = `${grid.clientWidth}|${getComputedStyle(document.documentElement).fontSize}`;
+        if (key === lastKey) return;
+        lastKey = key;
+
+        // Measure every card unclamped first, then clamp, so one card's change cannot move another.
+        const long = cards.map((card) => {
+            card.querySelector('[data-purpose-text]').classList.remove('is-clamped');
+            return linesOf(card.querySelector('[data-purpose-text]')).length > PURPOSE_LINES;
+        });
+        cards.forEach((card, i) => {
+            card.querySelector('[data-purpose-text]').classList.toggle('is-clamped', long[i]);
+            card.querySelector('[data-purpose-open]').hidden = !long[i];
+        });
+    };
+
+    grid.addEventListener('click', (event) => {
+        const card = event.target.closest('[data-purpose-open]')?.closest('[data-purpose-card]');
+        if (!card) return;
+        number.textContent = card.dataset.number;
+        title.textContent = card.querySelector('[data-purpose-title]').textContent;
+        text.replaceChildren(card.querySelector('[data-purpose-full]').content.cloneNode(true));
+        show();
+    });
+
+    measure();
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(grid);
     document.fonts?.ready.then(() => {
         lastKey = '';
         measure();

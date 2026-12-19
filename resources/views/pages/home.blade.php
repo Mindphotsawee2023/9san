@@ -117,15 +117,48 @@
                     <h2 id="purpose-title">{{ localized($purpose['heading'] ?? null) }}</h2>
                     <p>{{ localized($purpose['intro'] ?? null) }}</p>
                 </div>
-                <div class="purpose-grid">
+                {{-- A description longer than 5 lines shows 5 lines and "อ่านต่อ", which opens it in full in the reading view below. --}}
+                <div class="purpose-grid" data-purpose>
                     @foreach ($purposeItems as $item)
-                        <article class="purpose-card">
-                            <span class="purpose-number" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
-                            <h3>{{ $item->title }}</h3>
-                            <p>{{ $item->description }}</p>
+                        @php
+                            $purposeNumber = str_pad($loop->iteration, 2, '0', STR_PAD_LEFT);
+                            $purposeParagraphs = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $item->description)), 'strlen'));
+                        @endphp
+                        <article class="purpose-card" data-purpose-card data-number="{{ $purposeNumber }}">
+                            <span class="purpose-number" aria-hidden="true">{{ $purposeNumber }}</span>
+                            <h3 data-purpose-title>{{ $item->title }}</h3>
+                            @if ($purposeParagraphs)
+                                <p class="purpose-text" data-purpose-text>{{ implode(' ', $purposeParagraphs) }}</p>
+                                <template data-purpose-full>
+                                    @foreach ($purposeParagraphs as $paragraph)
+                                        <p>{{ $paragraph }}</p>
+                                    @endforeach
+                                </template>
+                                <button class="purpose-more" type="button" data-purpose-open aria-haspopup="dialog" aria-controls="purpose-reader" hidden>
+                                    {{ __('อ่านต่อ') }}
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                                </button>
+                            @endif
                         </article>
                     @endforeach
                 </div>
+
+                <dialog class="reader" id="purpose-reader" aria-labelledby="purpose-reader-title" data-purpose-reader>
+                    <div class="reader-scroll" data-reader-scroll>
+                        <div class="reader-bar">
+                            <span class="chip">{{ localized($purpose['heading'] ?? null) }}</span>
+                            <button class="reader-close" type="button" data-reader-close aria-label="{{ __('ปิดหน้าอ่าน') }}">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                            </button>
+                            <span class="reader-progress" data-reader-progress aria-hidden="true"></span>
+                        </div>
+                        <article class="reader-body">
+                            <span class="purpose-number" data-reader-number aria-hidden="true"></span>
+                            <h2 id="purpose-reader-title" data-reader-title></h2>
+                            <div class="reader-text" data-reader-text></div>
+                        </article>
+                    </div>
+                </dialog>
                 @if (filled(localized($purpose['closing'] ?? null)))
                     <p class="purpose-closing">{{ localized($purpose['closing']) }}</p>
                 @endif

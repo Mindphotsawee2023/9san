@@ -86,6 +86,81 @@ class GardenPagesTest extends TestCase
             ->assertSee(route('stories.show', $new), false);
     }
 
+    /** Stories "เรื่อง 01".."เรื่อง N", newest first (01 is the newest). */
+    private function makeStories(int $count): void
+    {
+        for ($i = 1; $i <= $count; $i++) {
+            Story::create([
+                'title' => ['th' => sprintf('เรื่อง %02d', $i), 'en' => sprintf('Story %02d', $i)],
+                'body' => ['th' => $i === 7 ? 'วันที่ฝนตกหนักในสวนมะม่วง' : 'วันธรรมดาในสวน'],
+                'is_published' => true,
+                'publish_date' => today()->subDays($i),
+            ]);
+        }
+    }
+
+    public function test_stories_are_same_sized_cards_a_page_at_a_time(): void
+    {
+        $this->makeStories(12);
+
+        $page = $this->get('/stories')->assertOk();
+        $html = $page->getContent();
+        // No large first card any more; 10 per page by default, 3 per row.
+        $this->assertStringNotContainsString('is-latest', $html);
+        $this->assertSame(10, substr_count($html, '<article class="story-card">'));
+        $page->assertSee('--story-cols: 3', false)
+            ->assertSee('12 เรื่อง')
+            ->assertSee('เรื่อง 01')->assertSee('เรื่อง 10')->assertDontSee('เรื่อง 11')
+            ->assertSee('aria-current="page">1</span>', false)
+            ->assertSee(route('stories').'?page=2', false)
+            ->assertSee('หน้า 1 จาก 2');
+
+        $this->get('/stories?page=2')->assertOk()
+            ->assertSee('เรื่อง 11')->assertSee('เรื่อง 12')->assertDontSee('เรื่อง 10');
+        // A page past the end shows the last one.
+        $this->get('/stories?page=99')->assertOk()->assertSee('เรื่อง 12');
+    }
+
+    public function test_one_page_of_stories_has_no_page_links(): void
+    {
+        $this->makeStories(3);
+
+        $this->get('/stories')->assertOk()->assertSee('3 เรื่อง')->assertDontSee('story-pages', false);
+    }
+
+    public function test_stories_search_finds_text_in_title_or_body_and_keeps_it_in_page_links(): void
+    {
+        $this->makeStories(12);
+        Story::create(['title' => ['th' => 'ฝนตกในร่างที่ยังไม่เผยแพร่'], 'body' => ['th' => 'ร่าง'], 'is_published' => false]);
+
+        // Body text, without a page reload: the cards come back as HTML with the count.
+        $this->getJson('/stories?partial=1&q=ฝนตก')->assertOk()
+            ->assertJson(['count' => 'พบ 1 เรื่อง'])
+            ->assertJsonPath('html', fn (string $html) => str_contains($html, 'เรื่อง 07') && ! str_contains($html, 'เรื่อง 01') && ! str_contains($html, 'ร่างที่ยังไม่เผยแพร่'));
+
+        // Title, any case, in the visitor's language; page links keep the search.
+        Setting::put('pages', 'stories', ['per_row' => 4, 'per_page' => 5]);
+        $this->get('/stories?q=STORY&lang=en')->assertOk()
+            ->assertSee('Found 12 stories')
+            ->assertSee('--story-cols: 4', false)
+            ->assertSee(e(route('stories').'?q=STORY&page=2'), false);
+
+        // Without JavaScript the whole page renders the result.
+        $this->get('/stories?q=ไม่มีคำนี้แน่นอน&lang=th')->assertOk()
+            ->assertSee('ไม่พบเรื่องที่ตรงกับ “ไม่มีคำนี้แน่นอน”')
+            ->assertSee('value="ไม่มีคำนี้แน่นอน"', false)
+            ->assertSee('พบ 0 เรื่อง');
+    }
+
+    public function test_stories_search_is_rate_limited(): void
+    {
+        $this->makeStories(1);
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/stories?partial=1&q=a'.$i)->assertOk();
+        }
+        $this->getJson('/stories?partial=1&q=again')->assertStatus(429);
+    }
+
     // ---------------------------------------------------------- contact
 
     public function test_contact_page_without_details_shows_empty_states_and_open_days(): void

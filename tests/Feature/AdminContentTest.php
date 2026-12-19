@@ -9,8 +9,10 @@ use App\Filament\Resources\Photos\Pages\EditPhoto;
 use App\Filament\Resources\Photos\Pages\ListPhotos;
 use App\Filament\Resources\PhotoTopics\Pages\ListPhotoTopics;
 use App\Filament\Resources\ServicePurposes\Pages\CreateServicePurpose;
+use App\Filament\Resources\ServicePurposes\Pages\EditServicePurpose;
 use App\Filament\Resources\Stories\Pages\CreateStory;
 use App\Filament\Resources\Stories\Pages\EditStory;
+use App\Filament\Resources\Stories\Pages\ListStories;
 use App\Filament\Resources\Stories\StoryResource;
 use App\Models\Area;
 use App\Models\Photo;
@@ -230,6 +232,88 @@ class AdminContentTest extends TestCase
         $purpose = ServicePurpose::latest('id')->first();
         $this->assertSame($last + 1, $purpose->sort_order);
         $this->get('/')->assertSee('ที่นั่งอ่านหนังสือ');
+    }
+
+    public function test_the_owner_sets_the_purpose_description_limit(): void
+    {
+        $this->actingAs($this->owner);
+        $purpose = ServicePurpose::orderBy('sort_order')->first();
+        $edit = fn () => Livewire::test(EditServicePurpose::class, ['record' => $purpose->getRouteKey()]);
+
+        // 10,000 by default, a live count and no browser maxlength (it cut pasted text silently).
+        $edit()->assertFormSet(['description_max_chars' => 10000])
+            ->assertDontSeeHtml('maxlength="10000"')
+            ->assertSee('/ 10,000 ตัวอักษร');
+
+        $edit()->fillForm(['description_max_chars' => 2000, 'description' => ['th' => str_repeat('ก', 2001), 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasFormErrors(['description.th'])
+            ->assertSee('ข้อความยาวเกินกำหนด (2,000 ตัวอักษร)');
+        $this->assertNotSame(2001, mb_strlen((string) $purpose->fresh()->description));
+
+        $edit()->fillForm(['description_max_chars' => 20000, 'description' => ['th' => str_repeat('ก', 15000), 'en' => '', 'zh' => '']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame(15000, mb_strlen($purpose->fresh()->getTranslation('description', 'th')));
+        $this->assertSame(20000, Setting::get('pages', 'purpose')['max_chars']);
+        // The limit is a site setting, not a column, and the home page texts beside it are kept.
+        $this->assertArrayHasKey('heading', Setting::get('pages', 'purpose'));
+
+        // Shared by every topic, also when adding one, and kept within its bounds.
+        Livewire::test(CreateServicePurpose::class)->assertFormSet(['description_max_chars' => 20000]);
+        $edit()->fillForm(['description_max_chars' => 999])->call('save')->assertHasFormErrors(['description_max_chars'])
+            ->fillForm(['description_max_chars' => 50001])->call('save')->assertHasFormErrors(['description_max_chars']);
+
+        // Saving the home page settings keeps the limit.
+        Livewire::test(HomeContent::class)->call('save')->assertHasNoFormErrors();
+        $this->assertSame(20000, Setting::get('pages', 'purpose')['max_chars']);
+    }
+
+    public function test_a_long_purpose_opens_in_the_reading_view(): void
+    {
+        $purpose = ServicePurpose::orderBy('sort_order')->first();
+        $purpose->replaceTranslations('description', ['th' => "ย่อหน้าแรก <b>ไม่ใช่ตัวหนา</b>\r\n\r\nย่อหน้าที่สอง\n\n\nย่อหน้าที่สาม"]);
+        $purpose->save();
+
+        $page = $this->get('/')->assertOk();
+        $html = $page->getContent();
+        $card = explode('</article>', explode('data-number="01"', $html)[1])[0];
+
+        // The card shows the text on one paragraph; its "read more" waits for the script to measure it.
+        $this->assertStringContainsString('ย่อหน้าแรก &lt;b&gt;ไม่ใช่ตัวหนา&lt;/b&gt; ย่อหน้าที่สอง ย่อหน้าที่สาม</p>', $card);
+        $this->assertMatchesRegularExpression('/data-purpose-open[^>]*hidden/', $card);
+        // The reading view gets each line as its own paragraph, without blank ones.
+        $full = explode('</template>', explode('data-purpose-full>', $card)[1])[0];
+        $this->assertSame(3, substr_count($full, '<p>'));
+        $page->assertSee('<dialog class="reader" id="purpose-reader"', false)
+            ->assertSee('อ่านต่อ');
+
+        $this->get('/?lang=en')->assertSee('Read more');
+    }
+
+    public function test_the_owner_sets_cards_per_row_and_stories_per_page(): void
+    {
+        $this->actingAs($this->owner);
+        for ($i = 1; $i <= 5; $i++) {
+            Story::create(['title' => ['th' => "เรื่องที่ $i"], 'body' => ['th' => 'ก'], 'is_published' => true, 'publish_date' => today()->subDays($i)]);
+        }
+
+        Livewire::test(ListStories::class)
+            ->mountAction('display')
+            ->assertSchemaStateSet(['per_row' => 3, 'per_page' => 10])
+            ->setActionData(['per_row' => 4, 'per_page' => 51])
+            ->callMountedAction()
+            ->assertHasActionErrors(['per_page'])
+            ->setActionData(['per_row' => 4, 'per_page' => 2])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(['per_row' => 4, 'per_page' => 2], Setting::get('pages', 'stories'));
+        $page = $this->get('/stories')->assertOk()->assertSee('--story-cols: 4', false)->assertSee('หน้า 1 จาก 3');
+        $this->assertSame(2, substr_count($page->getContent(), '<article class="story-card">'));
+
+        // Staff cannot open the stories admin at all.
+        $this->actingAs($this->staff)->get(StoryResource::getUrl('index'))->assertForbidden();
     }
 
     public function test_draft_and_scheduled_stories_stay_off_the_site_until_due(): void

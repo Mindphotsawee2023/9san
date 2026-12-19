@@ -462,5 +462,18 @@
     "แสดง": "Show",
     "เริ่มพิมพ์เพื่อค้นหา": "Start typing to search",
     "ผลจะขึ้นที่นี่ทันทีระหว่างพิมพ์": "Results show here as you type.",
-    "รอถึงวัน": "Waiting for the day"
+    "รอถึงวัน": "Waiting for the day",
+    "อ่านต่อ": "Read more",
+    "พบ :count เรื่อง": "Found :count stories",
+    "ค้นหาเรื่อง": "Search stories",
+    "ค้นหาเรื่องจากชื่อเรื่องหรือเนื้อหา": "Search by title or text",
+    "ล้างคำค้น": "Clear search",
+    "ไม่พบเรื่องที่ตรงกับ “:query”": "No stories match “:query”",
+    "ลองใช้คำที่สั้นลง หรือคำอื่นที่อยู่ในเรื่อง": "Try a shorter word, or another word from the story.",
+    "ดูเรื่องทั้งหมด": "See all stories",
+    "เลือกหน้า": "Pages",
+    "หน้าก่อนหน้า": "Previous page",
+    "หน้า :page": "Page :page",
+    "หน้าถัดไป": "Next page",
+    "หน้า :page จาก :pages": "Page :page of :pages"
 }

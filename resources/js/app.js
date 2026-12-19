@@ -3,8 +3,9 @@
 
 import { initReserve } from './reserve';
 import { initKeepCode, initLookup } from './my-bookings';
-import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initPayChoice, initQrDialog, initVersionHistory, initWelcomeJump, initWelcomeReader } from './pages';
+import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
 import { initProtect } from './protect';
+import { initStories } from './stories';
 
 const root = document.documentElement;
 const STORE = { mode: 'moments.mode', tone: 'moments.tone', size: 'moments.size' };
@@ -189,6 +190,8 @@ initProtect();
 initVersionHistory();
 initLangMenu();
 initWelcomeReader();
+initPurposeReader();
+initStories();
 initWelcomeJump(); // after the reader has cut the letter to its final height
 focusFormErrors();
 

@@ -216,7 +216,7 @@
     }
     /* Short help lines on forms and cards stay at the start: stretched over a narrow column
        their few Thai spaces open into wide gaps. */
-    :is(p, li):is(.hint, .step-subtitle, .info-note, .app-buy-note, .gallery-caption, .area-meta, .course-meta, .track-next, .track-who, .track-live, .track-privacy, .lookup-note, .app-meta),
+    :is(p, li):is(.purpose-text, .hint, .step-subtitle, .info-note, .app-buy-note, .gallery-caption, .area-meta, .course-meta, .track-next, .track-who, .track-live, .track-privacy, .lookup-note, .app-meta),
     :is(.step-head, label, .hint, .step-subtitle, .info-note, .area-meta, .course-meta, .track-next, .track-who, .track-live, .track-privacy, .lookup-note, .app-meta) :is(p, li) {
         text-align: start;
     }
@@ -1036,6 +1036,43 @@
         font-size: 0.97rem;
         color: var(--muted);
         line-height: 1.7;
+    }
+    /* Set by initPurposeReader when the text runs past 5 lines: the 5th ends in an ellipsis. */
+    .purpose-text.is-clamped {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+        overflow: hidden;
+    }
+    .purpose-more {
+        justify-self: start;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--primary);
+        font: inherit;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+    }
+    .purpose-more[hidden] {
+        display: none;
+    }
+    .purpose-more svg {
+        transition: transform 0.2s ease;
+    }
+    @media (hover: hover) {
+        .purpose-more:hover svg {
+            transform: translateX(3px);
+        }
+    }
+    .reader-body .purpose-number {
+        margin-bottom: -0.4rem;
     }
     .purpose-closing {
         text-align: center;
@@ -3406,8 +3443,65 @@
     }
 
     /* ------------------------------------------------- stories */
+    /* Stories page head: centred like the other sections, the story count at its top right. */
+    .story-head {
+        display: grid;
+        justify-items: center;
+        gap: 0.9rem;
+        margin-bottom: 1.6rem;
+    }
+    .story-head .section-head {
+        margin-bottom: 0;
+    }
     .story-count {
-        margin: -1rem 0 1.25rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    @media (min-width: 900px) {
+        .story-head {
+            position: relative;
+        }
+        .story-head .story-count {
+            position: absolute;
+            top: 0;
+            right: 0;
+        }
+    }
+    .story-search {
+        max-width: 560px;
+        margin: 0 auto 2.25rem;
+    }
+    .story-search .lookup-box {
+        background: var(--surface);
+    }
+    .story-search input::-webkit-search-cancel-button {
+        display: none;
+    }
+    .story-search-clear {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+    }
+    .story-search-clear:hover {
+        background: var(--band);
+        color: var(--heading);
+    }
+    .story-search-clear[hidden] {
+        display: none;
+    }
+    .story-results {
+        transition: opacity 0.2s ease;
+    }
+    .story-results[aria-busy='true'] {
+        opacity: 0.55;
     }
     .story-empty {
         display: grid;
@@ -3489,23 +3583,68 @@
         color: var(--primary);
         text-underline-offset: 3px;
     }
-    @media (min-width: 900px) {
-        .story-card.is-latest {
-            grid-column: 1 / -1;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-            grid-template-rows: none;
+    /* Stories: every card the same, the owner's cards-per-row on a wide screen, 2 on a tablet, 1 on a phone. */
+    .journal-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    @media (min-width: 640px) {
+        .journal-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .story-card.is-latest .story-card-media {
-            aspect-ratio: auto;
-            min-height: 300px;
+    }
+    @media (min-width: 1024px) {
+        .journal-grid {
+            grid-template-columns: repeat(var(--story-cols, 3), minmax(0, 1fr));
         }
-        .story-card.is-latest .story-card-body {
-            align-content: center;
-            padding: 2rem 2.25rem;
-        }
-        .story-card.is-latest h3 {
-            font-size: 1.6rem;
-        }
+    }
+    .story-pages {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem;
+        margin-top: 2.25rem;
+    }
+    .story-page {
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        height: 44px;
+        padding: 0 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--heading);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-decoration: none;
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+    a.story-page:hover {
+        border-color: var(--primary);
+        background: var(--band);
+    }
+    a.story-page:active {
+        transform: scale(0.95);
+    }
+    .story-page.is-current {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: var(--primary-ink);
+    }
+    span.story-page.is-edge {
+        opacity: 0.35;
+    }
+    .story-page.is-gap {
+        border-color: transparent;
+        background: none;
+        min-width: 24px;
+        padding: 0;
+    }
+    .story-page-note {
+        margin-top: 0.75rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.88rem;
     }
 
     .story-reader-head {
