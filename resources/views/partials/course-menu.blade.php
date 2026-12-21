@@ -3,7 +3,9 @@
     <div class="menu-grid">
         @foreach ($menuGroups as $group)
             <div class="menu-card">
-                <h3>{{ $group->title }}</h3>
+                <h3 id="menu-group-{{ $group->id }}">{{ $group->title }}</h3>
+                {{-- A card past 510px scrolls here, under its title (pages.js marks it). --}}
+                <div class="menu-scroll" data-menu-scroll aria-labelledby="menu-group-{{ $group->id }}">
                 @foreach ([true, false] as $free)
                     @php
                         $items = $group->items->where('is_free', $free);
@@ -46,6 +48,7 @@
                         </section>
                     @endif
                 @endforeach
+                </div>
             </div>
         @endforeach
     </div>

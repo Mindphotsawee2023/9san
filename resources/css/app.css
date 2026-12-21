@@ -2140,6 +2140,39 @@
     .menu-card h3 {
         font-size: 1.05rem;
     }
+    /* A card is at most 510px tall: its title stays, the rest scrolls inside it.
+       Cards side by side keep their own height. */
+    .menu-grid {
+        align-items: start;
+    }
+    .menu-card {
+        max-height: 510px;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .menu-scroll {
+        display: grid;
+        align-content: start;
+        gap: 0.75rem;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .menu-scroll.is-scroll {
+        padding-right: 0.5rem;
+        margin-right: -0.5rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+        border-radius: 8px;
+    }
+    /* A fade at the bottom until the end is reached, so it reads as "more below". */
+    .menu-scroll.is-scroll:not(.is-end) {
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent);
+    }
+    .menu-scroll.is-scroll:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 3px;
+    }
     .menu-list {
         margin: 0;
         display: grid;

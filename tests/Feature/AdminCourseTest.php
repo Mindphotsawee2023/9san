@@ -681,6 +681,7 @@ class AdminCourseTest extends TestCase
                 ->assertSee('ไม่มีค่าใช้จ่าย')
                 ->assertSee('มีค่าใช้จ่าย')
                 ->assertSee('ชาใบหม่อน (เย็น)')
+                ->assertSee('data-menu-scroll aria-labelledby="menu-group-'.$parking->id.'"', false)
                 ->getContent();
             // In the drinks card: the free part comes before the paid part.
             $card = substr($html, strpos($html, 'บริการฟรี') - 600, 2000);

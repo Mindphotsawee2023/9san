@@ -125,6 +125,31 @@ export function initVersionHistory() {
     });
 }
 
+// Amenity cards (partials/course-menu): CSS caps a card at 510px and lets the part under
+// its title scroll. Here a card that really overflows becomes a named, keyboard-reachable
+// region, and its bottom fade goes once the end is reached.
+export function initMenuScroll() {
+    document.querySelectorAll('[data-menu-scroll]').forEach((box) => {
+        const markEnd = () => box.classList.toggle('is-end', box.scrollTop + box.clientHeight >= box.scrollHeight - 4);
+        const fit = () => {
+            const scrolls = box.scrollHeight > box.clientHeight + 2;
+            box.classList.toggle('is-scroll', scrolls);
+            if (scrolls) {
+                box.tabIndex = 0;
+                box.setAttribute('role', 'region');
+            } else {
+                box.removeAttribute('tabindex');
+                box.removeAttribute('role');
+            }
+            markEnd();
+        };
+        box.addEventListener('scroll', markEnd, { passive: true });
+        new ResizeObserver(fit).observe(box);
+        document.fonts?.ready.then(fit); // Thai web fonts change the height once loaded
+        fit();
+    });
+}
+
 // Payment account picker (partials/payment-accounts): the customer picks a bank, then one of
 // its accounts. Only the chosen bank's accounts are listed, so a radio of another bank is
 // never left checked. On the booking page reserve.js hides cards by area and then sends
