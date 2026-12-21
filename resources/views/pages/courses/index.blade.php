@@ -96,12 +96,14 @@
         </section>
     @endif
 
-    <section class="section" aria-labelledby="menu-title">
-        <div class="container-site">
-            <div class="section-head section-head-left">
-                <h2 id="menu-title">{{ __('อุปกรณ์และเครื่องดื่มในวันเรียน') }}</h2>
+    @if ($menuGroups->isNotEmpty())
+        <section class="section" aria-labelledby="menu-title">
+            <div class="container-site">
+                <div class="section-head section-head-left">
+                    <h2 id="menu-title">{{ __('สิ่งอำนวยความสะดวกในวันเรียน') }}</h2>
+                </div>
+                @include('partials.course-menu')
             </div>
-            @include('partials.course-menu')
-        </div>
-    </section>
+        </section>
+    @endif
 @endsection

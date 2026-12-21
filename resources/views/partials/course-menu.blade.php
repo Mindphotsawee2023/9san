@@ -1,39 +1,52 @@
-{{-- Equipment and refreshments, shared by the course list and course detail pages. --}}
-@php
-    $equipment = $menu->get('equipment', collect());
-    $refreshments = $menu->get('refreshment', collect())->where('key', '!=', 'courseRefreshments');
-    $refreshHeader = $menu->get('refreshment', collect())->firstWhere('key', 'courseRefreshments');
-@endphp
-@if ($equipment->isNotEmpty() || $refreshments->isNotEmpty())
+{{-- Amenities by group, free first then paid; shared by the course list and course detail pages. --}}
+@if ($menuGroups->isNotEmpty())
     <div class="menu-grid">
-        @if ($equipment->isNotEmpty())
+        @foreach ($menuGroups as $group)
             <div class="menu-card">
-                <h3>{{ __('อุปกรณ์การเรียน') }}</h3>
-                <dl class="menu-list">
-                    @foreach ($equipment->where('key', '!=', 'courseEquipment') as $item)
-                        <div>
-                            <dt>{{ $item->title }}</dt>
-                            <dd>{{ filled($item->description) ? $item->description : __('จะแจ้งรายละเอียดก่อนวันเรียน') }}</dd>
-                        </div>
-                    @endforeach
-                </dl>
-            </div>
-        @endif
-        @if ($refreshments->isNotEmpty())
-            <div class="menu-card">
-                <h3>{{ $refreshHeader?->title ?? __('เครื่องดื่มและอาหารว่าง') }}</h3>
-                <ul class="menu-chips">
-                    @foreach ($refreshments as $item)
-                        <li>
-                            <span>{{ $item->title }}</span>
-                            @if ((float) $item->price > 0)
-                                <small>{{ number_format($item->price) }} {{ __('บาท') }}</small>
+                <h3>{{ $group->title }}</h3>
+                @foreach ([true, false] as $free)
+                    @php
+                        $items = $group->items->where('is_free', $free);
+                        $detailed = $items->filter(fn ($item) => filled($item->description));
+                        $plain = $items->reject(fn ($item) => filled($item->description));
+                    @endphp
+                    @if ($items->isNotEmpty())
+                        <section class="menu-part" data-kind="{{ $free ? 'free' : 'paid' }}">
+                            <h4 class="menu-part-title">{{ $free ? __('ไม่มีค่าใช้จ่าย') : __('มีค่าใช้จ่าย') }}</h4>
+                            @if ($detailed->isNotEmpty())
+                                <dl class="menu-list">
+                                    @foreach ($detailed as $item)
+                                        <div>
+                                            <dt>
+                                                {{ $item->title }}
+                                                @if (! $free && (float) $item->price > 0)
+                                                    <small>{{ number_format($item->price) }} {{ __('บาท') }}</small>
+                                                @endif
+                                            </dt>
+                                            <dd>{{ $item->description }}</dd>
+                                        </div>
+                                    @endforeach
+                                </dl>
                             @endif
-                        </li>
-                    @endforeach
-                </ul>
-                <p class="hint">{{ __('จำหน่ายในราคาทั่วไป ชำระที่สวนในวันเรียน') }}</p>
+                            @if ($plain->isNotEmpty())
+                                <ul class="menu-chips">
+                                    @foreach ($plain as $item)
+                                        <li>
+                                            <span>{{ $item->title }}</span>
+                                            @if (! $free && (float) $item->price > 0)
+                                                <small>{{ number_format($item->price) }} {{ __('บาท') }}</small>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @unless ($free)
+                                <p class="hint">{{ $items->contains(fn ($item) => (float) $item->price <= 0) ? __('จำหน่ายในราคาทั่วไป ชำระที่สวนในวันเรียน') : __('ชำระที่สวนในวันเรียน') }}</p>
+                            @endunless
+                        </section>
+                    @endif
+                @endforeach
             </div>
-        @endif
+        @endforeach
     </div>
 @endif

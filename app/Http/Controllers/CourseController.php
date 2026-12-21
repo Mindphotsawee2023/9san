@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreCourseRegistrationRequest;
 use App\Models\Course;
-use App\Models\CourseMenuItem;
+use App\Models\CourseMenuGroup;
 use App\Models\CourseRegistration;
 use App\Models\CourseSession;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,7 +34,7 @@ class CourseController extends Controller
         return view('pages.courses.index', [
             'courses' => $courses,
             'schedule' => $schedule,
-            'menu' => CourseMenuItem::where('is_active', true)->orderBy('sort_order')->get()->groupBy('group'),
+            'menuGroups' => CourseMenuGroup::forCoursePages(),
         ]);
     }
 
@@ -46,14 +46,20 @@ class CourseController extends Controller
             'agendaItems',
             'samples',
             'instructors' => fn ($q) => $q->where('is_active', true)->orderByPivot('is_primary', 'desc'),
+            'documents',
+            'instructors.certificates',
             'sessions' => fn ($q) => $q->upcoming()->withTakenSeats(),
         ]);
 
         return view('pages.courses.show', [
             'course' => $course,
+            'documents' => $course->documents,
+            'certificates' => $course->instructors->flatMap(
+                fn ($instructor) => $instructor->certificates->each->setRelation('instructor', $instructor)
+            ),
             'openSessions' => $course->sessions->filter(fn (CourseSession $s) => $s->seatsLeft() > 0),
             'paidNames' => $course->isFree() ? [] : $course->publicPaidNames(),
-            'menu' => CourseMenuItem::where('is_active', true)->orderBy('sort_order')->get()->groupBy('group'),
+            'menuGroups' => CourseMenuGroup::forCoursePages(),
         ]);
     }
 

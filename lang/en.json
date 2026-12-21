@@ -149,7 +149,9 @@
     "ดูรายละเอียดและสมัคร": "Details and registration",
     "ตารางเรียนและจองล่วงหน้า": "Class calendar",
     "เลือกรอบเรียนเพื่อสมัคร หากรับครบจำนวนแล้วจะแสดงว่า “เต็ม”": "Pick a session to register. Full sessions are marked “Fully booked”.",
-    "อุปกรณ์และเครื่องดื่มในวันเรียน": "Equipment and refreshments on the day",
+    "ชำระที่สวนในวันเรียน": "Paid at the garden on the day",
+    "มีค่าใช้จ่าย": "Paid",
+    "สิ่งอำนวยความสะดวกในวันเรียน": "Amenities on the day",
     "ใหม่": "New",
     "คอร์สเรียนทั้งหมด": "All courses",
     "เลือกรอบและสมัครเรียน": "Choose a session and register",
@@ -475,5 +477,8 @@
     "หน้าก่อนหน้า": "Previous page",
     "หน้า :page": "Page :page",
     "หน้าถัดไป": "Next page",
-    "หน้า :page จาก :pages": "Page :page of :pages"
+    "หน้า :page จาก :pages": "Page :page of :pages",
+    "เอกสารรายละเอียดคอร์ส": "Course documents",
+    "ใบรับรองและเกียรติบัตรของผู้สอน": "Instructor certificates",
+    "เปิดดู": "Open"
 }

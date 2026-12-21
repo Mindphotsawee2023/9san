@@ -390,4 +390,20 @@ class PaymentAccountTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
     }
+
+    public function test_the_area_picker_scrolls_past_four_areas(): void
+    {
+        $shown = Area::where('is_active', true)->whereNull('archived_at')->count();
+        $this->assertLessThanOrEqual(4, $shown);
+        $this->get('/reserve')->assertOk()
+            ->assertSee('data-area-grid', false)
+            ->assertDontSee('class="area-grid is-scroll"', false);
+
+        foreach (range($shown + 1, 6) as $i) {
+            Area::create(['code' => "zz-area-{$i}", 'name' => ['th' => "พื้นที่ทดสอบ {$i}"], 'description' => ['th' => str_repeat('คำอธิบายยาวมาก ', 30)], 'capacity' => 2, 'sort_order' => 100 + $i]);
+        }
+        $this->get('/reserve')->assertOk()
+            ->assertSee('class="area-grid is-scroll"', false)
+            ->assertSee('พื้นที่ทดสอบ 6');
+    }
 }

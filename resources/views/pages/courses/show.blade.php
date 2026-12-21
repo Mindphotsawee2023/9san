@@ -77,6 +77,13 @@
                 </section>
             @endif
 
+            @if ($documents->isNotEmpty())
+                <section class="step-card" aria-labelledby="documents-title">
+                    <h2 id="documents-title" class="step-subtitle">{{ __('เอกสารรายละเอียดคอร์ส') }}</h2>
+                    @include('pages.courses.partials.file-list', ['files' => $documents, 'rows' => 3, 'label' => __('เอกสารรายละเอียดคอร์ส'), 'withOwner' => false])
+                </section>
+            @endif
+
             @if ($course->instructors->isNotEmpty())
                 <section class="step-card" aria-labelledby="instructor-title">
                     <h2 id="instructor-title" class="step-subtitle">{{ __('ผู้สอน') }}</h2>
@@ -96,6 +103,13 @@
                             </div>
                         @endforeach
                     </div>
+                </section>
+            @endif
+
+            @if ($certificates->isNotEmpty())
+                <section class="step-card" aria-labelledby="certificates-title">
+                    <h2 id="certificates-title" class="step-subtitle">{{ __('ใบรับรองและเกียรติบัตรของผู้สอน') }}</h2>
+                    @include('pages.courses.partials.file-list', ['files' => $certificates, 'rows' => 5, 'label' => __('ใบรับรองและเกียรติบัตรของผู้สอน'), 'withOwner' => $course->instructors->count() > 1])
                 </section>
             @endif
 
@@ -119,10 +133,12 @@
                 </section>
             @endif
 
-            <section class="step-card" aria-labelledby="menu-title">
-                <h2 id="menu-title" class="step-subtitle">{{ __('อุปกรณ์และเครื่องดื่มในวันเรียน') }}</h2>
-                @include('partials.course-menu')
-            </section>
+            @if ($menuGroups->isNotEmpty())
+                <section class="step-card" aria-labelledby="menu-title">
+                    <h2 id="menu-title" class="step-subtitle">{{ __('สิ่งอำนวยความสะดวกในวันเรียน') }}</h2>
+                    @include('partials.course-menu')
+                </section>
+            @endif
 
             @if (filled($course->venue) || $course->mapUrl())
                 <section class="step-card" aria-labelledby="venue-title">

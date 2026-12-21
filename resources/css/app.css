@@ -1307,6 +1307,25 @@
         gap: 0.85rem;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
     }
+    /* More than four areas: the box shows four cards and half of the next row, then scrolls.
+       reserve.js measures --area-max from the cards themselves. */
+    .area-grid.is-scroll {
+        /* Cards clip their photo (overflow: hidden), which lets a height-capped grid squeeze
+           its rows to nothing; max-content rows keep every card whole. */
+        grid-auto-rows: max-content;
+        max-height: var(--area-max, 46rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px 0.5rem 4px 4px;
+        margin: -4px -0.5rem -4px -4px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+    }
+    .area-grid.is-scroll:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 3px;
+        border-radius: 12px;
+    }
     .area-card {
         position: relative;
         display: grid;
@@ -1337,6 +1356,9 @@
         box-shadow: 0 14px 30px -20px rgb(var(--shadow) / 0.7);
     }
     .area-media {
+        position: relative;
+        overflow: hidden;
+        min-height: 0;
         aspect-ratio: 16 / 8;
         display: grid;
         place-items: center;
@@ -1354,7 +1376,10 @@
     .area-media[data-variant='3'] {
         background: linear-gradient(135deg, var(--cta), var(--header));
     }
+    /* Out of the flow, so a tall photo can never stretch the card past its frame. */
     .area-media img {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
@@ -1396,6 +1421,12 @@
         font-size: 0.9rem;
         color: var(--muted);
         line-height: 1.5;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
     }
     .area-meta {
         display: flex;
@@ -2123,6 +2154,42 @@
         margin: 0;
         font-size: 0.9rem;
         color: var(--muted);
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+    .menu-list dt small {
+        font-weight: 400;
+        color: var(--muted);
+        margin-left: 0.35rem;
+    }
+    /* Free and paid parts of one group. */
+    .menu-part {
+        display: grid;
+        gap: 0.6rem;
+    }
+    .menu-part + .menu-part {
+        border-top: 1px dashed var(--border);
+        padding-top: 0.85rem;
+    }
+    .menu-part-title {
+        display: inline-flex;
+        justify-self: start;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        color: color-mix(in srgb, var(--primary) 80%, var(--heading));
+        background: color-mix(in srgb, var(--primary) 13%, transparent);
+    }
+    .menu-part[data-kind='paid'] .menu-part-title {
+        color: color-mix(in srgb, var(--cta) 65%, var(--heading));
+        background: color-mix(in srgb, var(--cta) 16%, transparent);
+    }
+    .menu-part .hint {
+        margin: 0;
     }
     .menu-chips,
     .name-chips {
@@ -2318,6 +2385,90 @@
         display: flex;
         justify-content: space-between;
         gap: 1rem;
+    }
+
+    /* Instructor documents and certificates; past --rows items the list scrolls in its card. */
+    .file-list {
+        --row: 3.5rem;
+        --gap: 0.5rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: var(--gap);
+    }
+    .file-list.is-scroll {
+        max-height: calc(var(--rows) * var(--row) + (var(--rows) - 1) * var(--gap) + 0.5 * var(--row));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 0.35rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border) transparent;
+        border-radius: 12px;
+    }
+    .file-list.is-scroll:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 3px;
+    }
+    .file-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: var(--row);
+        padding: 0.45rem 0.75rem 0.45rem 0.45rem;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: inherit;
+        text-decoration: none;
+        transition: border-color 0.2s, transform 0.2s;
+    }
+    .file-row:hover {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+    }
+    .file-thumb {
+        width: 2.6rem;
+        height: 2.6rem;
+        flex-shrink: 0;
+        border-radius: 8px;
+        object-fit: cover;
+        background: var(--chip-bg);
+    }
+    .file-thumb.is-pdf {
+        display: grid;
+        place-items: center;
+        background: #b3261e;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+    .file-name {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        color: var(--heading);
+        line-height: 1.4;
+    }
+    .file-name small {
+        display: block;
+        color: var(--muted);
+        font-size: 0.82rem;
+    }
+    .file-open {
+        flex-shrink: 0;
+        font-size: 0.85rem;
+        color: var(--primary);
+        white-space: nowrap;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .file-row {
+            transition: none;
+        }
+        .file-row:hover {
+            transform: none;
+        }
     }
 
     .session-list {
@@ -3586,6 +3737,14 @@
     /* Stories: every card the same, the owner's cards-per-row on a wide screen, 2 on a tablet, 1 on a phone. */
     .journal-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+    /* A long intro stops at five lines; "Read this story" opens the rest. */
+    .journal-grid .story-card-body p {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+        overflow: hidden;
     }
     @media (min-width: 640px) {
         .journal-grid {

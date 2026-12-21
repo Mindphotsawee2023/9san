@@ -23,6 +23,22 @@ class Course extends Model
 
     public array $translatable = ['title', 'description', 'outline', 'audience', 'venue'];
 
+    /** Stored course documents to delete once the row is gone. */
+    private array $documentsToForget = [];
+
+    protected static function booted(): void
+    {
+        // The database drops the document rows with the course; their files go too.
+        static::deleting(function (Course $course) {
+            $course->documentsToForget = $course->documents()->pluck('file_path')->all();
+        });
+        static::deleted(function (Course $course) {
+            foreach (array_unique($course->documentsToForget) as $path) {
+                CourseDocument::forgetFile($path);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -42,6 +58,11 @@ class Course extends Model
     public function samples(): HasMany
     {
         return $this->hasMany(CourseSample::class)->orderBy('sort_order');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CourseDocument::class)->orderBy('sort_order');
     }
 
     public function instructors(): BelongsToMany

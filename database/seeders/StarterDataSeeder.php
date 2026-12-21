@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Area;
+use App\Models\CourseMenuGroup;
 use App\Models\CourseMenuItem;
 use App\Models\Photo;
 use App\Models\ServicePurpose;
@@ -174,22 +175,33 @@ class StarterDataSeeder extends Seeder
 
     private function seedCourseMenu(): void
     {
-        // [key, group, th, en, zh]
+        // The migration already made these two groups; this keeps a fresh seed complete either way.
+        $groups = [];
+        foreach ([
+            'equipment' => [1, 'อุปกรณ์การเรียน', 'Course equipment', '课程用具'],
+            'refreshment' => [2, 'เครื่องดื่มและอาหารว่าง', 'Drinks and snacks', '饮品和小吃'],
+        ] as $key => [$sort, $th, $en, $zh]) {
+            $groups[$key] = CourseMenuGroup::firstOrCreate(['key' => $key], [
+                'title' => ['th' => $th, 'en' => $en, 'zh' => $zh],
+                'sort_order' => $sort,
+            ])->id;
+        }
+
+        // [key, group, free, th, en, zh]
         $items = [
-            ['courseEquipment', 'equipment', 'อุปกรณ์การเรียน', 'Course equipment', '课程用具'],
-            ['gardenEquipment', 'equipment', 'อุปกรณ์ที่มีในสวน', 'Equipment in the garden', '园内用具'],
-            ['learnerEquipment', 'equipment', 'อุปกรณ์ที่ผู้เรียนต้องเตรียม', 'What learners should bring', '学员需自备物品'],
-            ['courseRefreshments', 'refreshment', 'เครื่องดื่ม (ราคาทั่วไป)', 'Drinks (regular price)', '饮品（常规价格）'],
-            ['water', 'refreshment', 'น้ำเปล่า', 'Water', '饮用水'],
-            ['soda', 'refreshment', 'น้ำอัดลม', 'Soft drink', '汽水'],
-            ['blackCoffee', 'refreshment', 'กาแฟดำ', 'Black coffee', '黑咖啡'],
-            ['toast', 'refreshment', 'ขนมปังปิ้ง', 'Toast', '烤面包'],
-            ['snacks', 'refreshment', 'ขนมขบเคี้ยว', 'Snacks', '零食'],
+            ['gardenEquipment', 'equipment', true, 'อุปกรณ์ที่มีในสวน', 'Equipment in the garden', '园内用具'],
+            ['learnerEquipment', 'equipment', true, 'อุปกรณ์ที่ผู้เรียนต้องเตรียม', 'What learners should bring', '学员需自备物品'],
+            ['water', 'refreshment', false, 'น้ำเปล่า', 'Water', '饮用水'],
+            ['soda', 'refreshment', false, 'น้ำอัดลม', 'Soft drink', '汽水'],
+            ['blackCoffee', 'refreshment', false, 'กาแฟดำ', 'Black coffee', '黑咖啡'],
+            ['toast', 'refreshment', false, 'ขนมปังปิ้ง', 'Toast', '烤面包'],
+            ['snacks', 'refreshment', false, 'ขนมขบเคี้ยว', 'Snacks', '零食'],
         ];
 
-        foreach ($items as $i => [$key, $group, $th, $en, $zh]) {
+        foreach ($items as $i => [$key, $group, $free, $th, $en, $zh]) {
             CourseMenuItem::firstOrCreate(['key' => $key], [
-                'group' => $group,
+                'group_id' => $groups[$group],
+                'is_free' => $free,
                 'title' => ['th' => $th, 'en' => $en, 'zh' => $zh],
                 'sort_order' => $i + 1,
             ]);

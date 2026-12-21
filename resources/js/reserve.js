@@ -24,6 +24,8 @@ export function initReserve() {
     let data = null; // last availability response
     let request = 0;
 
+    sizeAreaGrid(form.querySelector('[data-area-grid].is-scroll'));
+
     const selectedArea = () => areaInputs.find((input) => input.checked);
     const selectedSlot = () => slotInputs.find((input) => input.checked);
 
@@ -187,4 +189,43 @@ export function initReserve() {
     document.body.classList.add('has-mobile-bar');
     renderSummary();
     loadAvailability();
+}
+
+// More than four areas: the box is as tall as the rows holding the first four cards
+// plus half of the next row, so it is plain that it scrolls. Measured from the cards,
+// so it holds for any number of columns and for photos or no photos.
+function sizeAreaGrid(grid) {
+    if (!grid) return;
+    const cards = [...grid.children];
+
+    const measure = () => {
+        const top = cards[0].offsetTop;
+        const fourth = cards[3];
+        const next = cards.find((card) => card.offsetTop > fourth.offsetTop + 1);
+        if (!next) {
+            grid.style.removeProperty('--area-max');
+            return;
+        }
+        const height = next.offsetTop - top + next.offsetHeight * 0.45;
+        grid.style.setProperty('--area-max', `${Math.round(height)}px`);
+    };
+
+    measure();
+    new ResizeObserver(measure).observe(grid);
+    grid.querySelectorAll('img').forEach((img) => img.addEventListener('load', measure, { once: true }));
+
+    // The radio is a hidden dot in the card's corner: bring the whole card into the box.
+    grid.addEventListener('focusin', (event) => {
+        const card = event.target.closest('.area-card');
+        if (!card) return;
+        const top = card.offsetTop - cards[0].offsetTop;
+        if (top < grid.scrollTop) grid.scrollTop = top;
+        else if (top + card.offsetHeight > grid.scrollTop + grid.clientHeight) grid.scrollTop = top + card.offsetHeight - grid.clientHeight + 4;
+    });
+
+    // A choice kept from a failed submit may sit below the fold of the box.
+    const checked = grid.querySelector('input:checked')?.closest('.area-card');
+    if (checked && checked.offsetTop - cards[0].offsetTop + checked.offsetHeight > grid.clientHeight) {
+        grid.scrollTop = checked.offsetTop - cards[0].offsetTop;
+    }
 }

@@ -59,7 +59,7 @@
                         <p>{{ __('สถานะว่างอ้างอิงวันที่') }} <strong data-status-date>{{ $date->translatedFormat('l j F') }}</strong> {{ __('(เปลี่ยนได้ในขั้นที่ 2)') }}</p>
                     </div>
                 </header>
-                <div class="area-grid" role="radiogroup" aria-labelledby="step-area">
+                <div @class(['area-grid', 'is-scroll' => $areas->count() > 4]) role="radiogroup" aria-labelledby="step-area" data-area-grid>
                     @foreach ($areas as $area)
                         @php
                             $info = $availability[$area->id] ?? ['reason' => null, 'slots' => []];
@@ -78,7 +78,7 @@
                             <span class="area-body">
                                 <span class="area-name">{{ $area->name }}</span>
                                 @if (filled($area->description))
-                                    <span class="area-desc">{{ $area->description }}</span>
+                                    <span class="area-desc" title="{{ $area->description }}">{{ $area->description }}</span>
                                 @endif
                                 <span class="area-meta">
                                     <span>{{ $area->exclusive ? __('เหมาทั้งพื้นที่ · สูงสุด :count คน', ['count' => $area->capacity]) : __('รับได้ :count คน', ['count' => $area->capacity]) }}</span>

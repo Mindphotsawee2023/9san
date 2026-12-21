@@ -11,6 +11,7 @@ use App\Filament\Support\PaymentAccountFields;
 use App\Filament\Support\TranslatableFields;
 use App\Filament\Support\Uploads;
 use App\Models\Course;
+use App\Models\CourseDocument;
 use App\Models\CourseSample;
 use App\Models\Instructor;
 use BackedEnum;
@@ -185,6 +186,34 @@ class CourseResource extends Resource
                             ['title'],
                         ),
                     ]),
+
+                    Tab::make('เอกสารคอร์ส')->schema([
+                        TranslatableFields::inRepeater(
+                            Repeater::make('documents')
+                                ->label('ไฟล์รายละเอียดคอร์ส (PDF)')
+                                ->helperText('แสดงใต้กำหนดการในหน้าคอร์สนี้ · เกิน 3 ไฟล์จะเลื่อนดูในกล่อง · PDF ไม่เกิน 100 MB ต่อไฟล์')
+                                ->relationship()
+                                ->orderColumn('sort_order')
+                                ->reorderable()
+                                ->defaultItems(0)
+                                ->maxItems(CourseDocument::MAX_PER_COURSE)
+                                ->addActionLabel('เพิ่มไฟล์ PDF')
+                                ->collapsible()
+                                ->itemLabel(fn (array $state) => ($state['title']['th'] ?? null) ?: ($state['filename'] ?? null))
+                                ->schema([
+                                    TranslatableFields::make('title', 'ชื่อที่แสดง (เว้นว่างได้ จะใช้ชื่อไฟล์)', required: false, maxLength: 150),
+                                    FileUpload::make('file_path')
+                                        ->label('ไฟล์ PDF')
+                                        ->disk('public')
+                                        ->directory('courses/documents')
+                                        ->acceptedFileTypes(['application/pdf'])
+                                        ->maxSize(102400)
+                                        ->storeFileNamesIn('filename')
+                                        ->required(),
+                                ]),
+                            ['title'],
+                        ),
+                    ]),
                 ]),
             ]);
     }
@@ -227,7 +256,7 @@ class CourseResource extends Resource
                 DeleteAction::make()
                     ->label('ลบ')
                     ->visible(fn (Course $record) => $record->registrations_count === 0)
-                    ->modalDescription('ลบได้เฉพาะคอร์สที่ยังไม่มีผู้สมัคร ถ้าแค่ไม่อยากแสดง ให้ปิดสวิตช์ "แสดงบนเว็บ" แทน'),
+                    ->modalDescription('ลบได้เฉพาะคอร์สที่ยังไม่มีผู้สมัคร ไฟล์เอกสารคอร์สจะถูกลบด้วย ถ้าแค่ไม่อยากแสดง ให้ปิดสวิตช์ "แสดงบนเว็บ" แทน'),
             ]);
     }
 
