@@ -73,8 +73,9 @@ class AdminDisplay
         $rules[] = ":root{{$primary}}";
         // Filament prefers a pale shade with dark text for filled buttons; use the
         // garden colour with white text instead, which reads more clearly.
-        // Choice buttons (a radio + label) only take it when chosen, so the choice stays obvious.
-        $filled = 'button.fi-btn.fi-color-primary:not(.fi-outlined),a.fi-btn.fi-color-primary:not(.fi-outlined),.fi-fo-toggle-buttons-input:checked+.fi-btn.fi-color-primary';
+        // Choice buttons only take it when chosen, so the choice stays obvious: in Filament 5
+        // they are <button aria-pressed>, earlier a radio + label.
+        $filled = 'button.fi-btn.fi-color-primary:not(.fi-outlined):not([aria-pressed="false"]),a.fi-btn.fi-color-primary:not(.fi-outlined),.fi-fo-toggle-buttons-input:checked+.fi-btn.fi-color-primary';
         $rules[] = ":is({$filled}){background-color:var(--primary-600);color:#fff}";
         $rules[] = ":is({$filled}):hover{background-color:var(--primary-700)}";
         $rules[] = ":is({$filled}) .fi-icon{color:inherit}";

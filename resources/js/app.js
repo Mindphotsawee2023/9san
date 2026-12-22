@@ -3,7 +3,7 @@
 
 import { initReserve } from './reserve';
 import { initKeepCode, initLookup } from './my-bookings';
-import { initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initMenuScroll, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
+import { initAreaPhotos, initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initMenuScroll, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
 import { initProtect } from './protect';
 import { initStories } from './stories';
 
@@ -180,6 +180,7 @@ initFab();
 initPayChoice(); // before initReserve, which refreshes it per area
 initQrDialog();
 initReserve();
+initAreaPhotos();
 initKeepCode();
 initLookup();
 initGallery();

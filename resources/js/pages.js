@@ -89,6 +89,94 @@ export function initGallery() {
     });
 }
 
+// Booking page: an area's "more photos" button opens its photos in a viewer
+// (arrows, swipe, keyboard, thumbnails). The photo list sits on the button as JSON.
+export function initAreaPhotos() {
+    const dialog = document.querySelector('[data-area-photos-dialog]');
+    const buttons = [...document.querySelectorAll('[data-area-photos]')];
+    if (!dialog || !buttons.length) return;
+
+    const image = dialog.querySelector('[data-area-photos-image]');
+    const title = dialog.querySelector('[data-area-photos-title]');
+    const count = dialog.querySelector('[data-area-photos-count]');
+    const thumbs = dialog.querySelector('[data-area-photos-thumbs]');
+    let photos = [];
+    let current = 0;
+    let opener = null;
+
+    const show = (index) => {
+        current = (index + photos.length) % photos.length;
+        image.src = photos[current];
+        image.alt = `${title.textContent} (${current + 1}/${photos.length})`;
+        count.textContent = dialog.dataset.textCount.replace(':index', current + 1).replace(':total', photos.length);
+        [...thumbs.children].forEach((thumb, i) => {
+            thumb.setAttribute('aria-current', String(i === current));
+            if (i === current) thumb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
+    };
+
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            try {
+                photos = JSON.parse(button.dataset.photos);
+            } catch {
+                return;
+            }
+            if (!photos.length) return;
+            opener = button;
+            title.textContent = button.dataset.title;
+            thumbs.replaceChildren(
+                ...photos.map((src, i) => {
+                    const thumb = document.createElement('button');
+                    thumb.type = 'button';
+                    thumb.className = 'area-photos-thumb';
+                    thumb.setAttribute('aria-label', dialog.dataset.textThumb.replace(':index', i + 1));
+                    const img = document.createElement('img');
+                    img.src = src;
+                    img.alt = '';
+                    img.loading = 'lazy';
+                    thumb.append(img);
+                    thumb.addEventListener('click', () => show(i));
+                    return thumb;
+                }),
+            );
+            dialog.classList.toggle('is-single', photos.length < 2);
+            dialog.showModal();
+            show(0);
+        });
+    });
+
+    const close = () => dialog.close();
+    dialog.addEventListener('close', () => {
+        image.removeAttribute('src');
+        thumbs.replaceChildren();
+        opener?.focus();
+    });
+    dialog.querySelector('[data-area-photos-close]').addEventListener('click', close);
+    dialog.querySelector('[data-area-photos-prev]').addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-area-photos-next]').addEventListener('click', () => show(current + 1));
+    // A click on the dark area around the photo closes it.
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog || event.target.classList.contains('lightbox-stage')) close();
+    });
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') show(current - 1);
+        if (event.key === 'ArrowRight') show(current + 1);
+    });
+
+    // Swipe left / right on touch screens.
+    let startX = null;
+    image.addEventListener('pointerdown', (event) => {
+        startX = event.clientX;
+    });
+    image.addEventListener('pointerup', (event) => {
+        if (startX === null) return;
+        const distance = event.clientX - startX;
+        startX = null;
+        if (Math.abs(distance) > 50) show(current + (distance < 0 ? 1 : -1));
+    });
+}
+
 // Header language menu (<details>): close on Esc, on a click elsewhere, or when focus leaves it.
 export function initLangMenu() {
     document.querySelectorAll('[data-lang-menu]').forEach((menu) => {

@@ -19,10 +19,16 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -30,6 +36,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use UnitEnum;
 
 class AreaResource extends Resource
@@ -88,8 +95,18 @@ class AreaResource extends Resource
                     ->description('ผู้จองเลือกบัญชีที่โอนเองในหน้าจอง')
                     ->schema([PaymentAccountFields::picker(fn () => false)]),
                 Section::make('รูปภาพ')
-                    ->description('สูงสุด '.AreaImage::MAX_PER_AREA.' รูป รูปแรกใช้เป็นภาพหลักในหน้าจอง ลากเพื่อเรียงลำดับได้')
+                    ->description('สูงสุด '.AreaImage::MAX_PER_AREA.' รูป · กดรูปเพื่อตั้งค่า ลากเพื่อเรียงลำดับ · รูปหลักคือรูปที่แสดงในหน้าจอง')
                     ->schema([
+                        // Thumbnails of every photo: pick the one to edit below, add, reorder.
+                        ViewField::make('gallery')
+                            ->hiddenLabel()
+                            ->view('filament.area-image-gallery')
+                            ->viewData(fn (Get $get) => [
+                                'photos' => self::galleryPhotos($get('images')),
+                                'max' => AreaImage::MAX_PER_AREA,
+                            ])
+                            ->dehydrated(false),
+                        // Only the photo picked above is shown (area-image-gallery hides the rest).
                         Repeater::make('images')
                             ->hiddenLabel()
                             ->relationship()
@@ -98,20 +115,116 @@ class AreaResource extends Resource
                             ->maxItems(AreaImage::MAX_PER_AREA)
                             ->defaultItems(0)
                             ->addActionLabel('เพิ่มรูป')
-                            ->grid(['default' => 1, 'sm' => 2, 'lg' => 4])
-                            ->simple(
-                                FileUpload::make('path')
-                                    ->label('รูป')
-                                    ->image()
-                                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
-                                    ->disk('public')
-                                    ->directory('areas')
-                                    ->maxSize(4096)
-                                    ->imageEditor()
-                                    ->required(),
-                            ),
+                            // Live, so adding / removing / reordering re-renders the thumbnails too.
+                            ->live()
+                            ->extraAttributes(fn (Repeater $component) => ['data-area-images' => $component->getKey()])
+                            ->itemLabel(function (string $uuid, Repeater $component) {
+                                $position = array_search($uuid, array_keys($component->getRawState() ?? []), true);
+
+                                return $position === 0 ? 'ภาพหลัก (แสดงในหน้าจอง)' : 'รูปที่ '.($position + 1);
+                            })
+                            ->extraItemActions([
+                                Action::make('makeMain')
+                                    ->label('ตั้งเป็นรูปหลัก')
+                                    ->icon(Heroicon::OutlinedStar)
+                                    ->color('gray')
+                                    ->button()
+                                    ->size(Size::Small)
+                                    ->visible(fn (array $arguments, Repeater $component) => array_key_first($component->getRawState() ?? []) !== $arguments['item'])
+                                    ->action(function (array $arguments, Repeater $component): void {
+                                        $items = $component->getRawState() ?? [];
+                                        if (! array_key_exists($arguments['item'], $items)) {
+                                            return;
+                                        }
+                                        // The first photo is the main one: move this one to the front.
+                                        $component->rawState([$arguments['item'] => $items[$arguments['item']]] + $items);
+                                        $component->callAfterStateUpdated();
+                                    }),
+                            ])
+                            ->schema([
+                                Grid::make(['default' => 1, 'lg' => 2])->schema([
+                                    Group::make([
+                                        FileUpload::make('path')
+                                            ->label('รูป')
+                                            ->image()
+                                            ->acceptedFileTypes(Uploads::IMAGE_TYPES)
+                                            ->disk('public')
+                                            ->directory('areas')
+                                            ->maxSize(4096)
+                                            ->imageEditor()
+                                            ->live()
+                                            ->required(),
+                                        ToggleButtons::make('fit')
+                                            ->label('การแสดง')
+                                            ->options(AreaImage::FITS)
+                                            ->default('cover')
+                                            ->dehydrateStateUsing(fn ($state) => $state ?: 'cover')
+                                            ->inline()
+                                            ->live(),
+                                        ToggleButtons::make('focus')
+                                            ->label('จุดที่ให้เห็น')
+                                            ->helperText('ส่วนของรูปที่จะไม่ถูกตัดออก')
+                                            ->options(AreaImage::FOCUSES)
+                                            ->default('c')
+                                            ->dehydrateStateUsing(fn ($state) => $state ?: 'c')
+                                            ->columns(['default' => 3])
+                                            ->gridDirection('row') // rows of top / middle / bottom, as on the photo
+                                            ->live()
+                                            ->visible(fn (Get $get) => $get('fit') !== 'contain'),
+                                    ]),
+                                    ViewField::make('preview')
+                                        ->label('ตัวอย่างในหน้าจอง')
+                                        ->view('filament.area-image-preview')
+                                        ->viewData(fn (Get $get) => [
+                                            'url' => self::previewUrl($get('path')),
+                                            'whole' => $get('fit') === 'contain',
+                                            'position' => AreaImage::positionOf($get('focus')),
+                                        ])
+                                        ->dehydrated(false),
+                                ]),
+                            ]),
                     ]),
             ]);
+    }
+
+    /**
+     * The repeater's photos for the thumbnail row, in their order (the first is the main one).
+     *
+     * @return list<array{key: string, url: ?string, whole: bool, position: string}>
+     */
+    public static function galleryPhotos(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $photos = [];
+        foreach ($items as $key => $item) {
+            $photos[] = [
+                'key' => (string) $key,
+                'url' => self::previewUrl($item['path'] ?? null),
+                'whole' => ($item['fit'] ?? null) === 'contain',
+                'position' => AreaImage::positionOf($item['focus'] ?? null),
+            ];
+        }
+
+        return $photos;
+    }
+
+    /** A URL for the photo in the form: a saved path, or a fresh upload not saved yet. */
+    public static function previewUrl(mixed $state): ?string
+    {
+        $file = is_array($state) ? (array_values($state)[0] ?? null) : $state;
+
+        if ($file instanceof TemporaryUploadedFile) {
+            try {
+                return $file->temporaryUrl();
+            } catch (\Throwable) {
+                return null; // not an image Livewire can preview
+            }
+        }
+
+        return is_string($file) && $file !== '' ? media_url($file) : null;
     }
 
     public static function table(Table $table): Table

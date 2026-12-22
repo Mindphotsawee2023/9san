@@ -65,34 +65,61 @@
                             $info = $availability[$area->id] ?? ['reason' => null, 'slots' => []];
                             $openCount = count(array_filter($info['slots']));
                         @endphp
-                        <label class="area-card">
-                            <input type="radio" name="area_id" value="{{ $area->id }}" data-capacity="{{ $area->capacity }}" data-shared="{{ $area->exclusive || $area->capacity < 2 ? '0' : '1' }}"
-                                   data-name="{{ $area->name }}" @checked($selectedArea === $area->id) required>
-                            <span class="area-media" data-variant="{{ $loop->index % 4 }}">
-                                @if ($area->images->isNotEmpty())
-                                    <img src="{{ media_url($area->images->first()->path) }}" alt="" loading="lazy">
+                        @php
+                            $photo = $area->images->first();
+                            $photoCount = $area->images->count();
+                        @endphp
+                        {{-- The whole card picks the area through the label stretched over it (.area-hit);
+                             the photo button sits above that label, so pressing it never picks the area. --}}
+                        <div class="area-card" data-area-card="{{ $area->id }}">
+                            <input type="radio" id="area-{{ $area->id }}" name="area_id" value="{{ $area->id }}" data-capacity="{{ $area->capacity }}" data-shared="{{ $area->exclusive || $area->capacity < 2 ? '0' : '1' }}"
+                                   data-name="{{ $area->name }}" @checked($selectedArea === $area->id) required
+                                   aria-labelledby="area-{{ $area->id }}-name" aria-describedby="area-{{ $area->id }}-info">
+                            <label class="area-hit" for="area-{{ $area->id }}" aria-hidden="true"></label>
+                            <span @class(['area-media', 'is-whole' => $photo?->isWhole()]) data-variant="{{ $loop->index % 4 }}">
+                                @if ($photo)
+                                    {{-- Whole photo: a blurred copy of it fills the frame around it. --}}
+                                    @if ($photo->isWhole())
+                                        <img class="area-media-backdrop" src="{{ media_url($photo->path) }}" alt="" loading="lazy">
+                                    @endif
+                                    <img class="area-media-photo" src="{{ media_url($photo->path) }}" alt="" loading="lazy"
+                                         @unless ($photo->isWhole()) style="object-position: {{ $photo->objectPosition() }}" @endunless>
                                 @else
                                     <span aria-hidden="true">{{ mb_substr($area->name, 0, 1) }}</span>
                                 @endif
                             </span>
                             <span class="area-body">
-                                <span class="area-name">{{ $area->name }}</span>
-                                @if (filled($area->description))
-                                    <span class="area-desc" title="{{ $area->description }}">{{ $area->description }}</span>
-                                @endif
-                                <span class="area-meta">
-                                    <span>{{ $area->exclusive ? __('เหมาทั้งพื้นที่ · สูงสุด :count คน', ['count' => $area->capacity]) : __('รับได้ :count คน', ['count' => $area->capacity]) }}</span>
-                                    <span class="status-chip" data-area-status="{{ $area->id }}" data-state="{{ $info['reason'] ? 'closed' : ($openCount ? 'open' : 'full') }}">
-                                        {{ $info['reason'] ?? ($openCount ? __('ว่าง :count ช่วง', ['count' => $openCount]) : __('เต็มแล้ว')) }}
+                                <span class="area-name" id="area-{{ $area->id }}-name">{{ $area->name }}</span>
+                                <span id="area-{{ $area->id }}-info" class="area-info">
+                                    @if (filled($area->description))
+                                        <span class="area-desc" title="{{ $area->description }}">{{ $area->description }}</span>
+                                    @endif
+                                    <span class="area-meta">
+                                        <span class="area-capacity">{{ $area->exclusive ? __('เหมาทั้งพื้นที่ · สูงสุด :count คน', ['count' => $area->capacity]) : __('รับได้ :count คน', ['count' => $area->capacity]) }}</span>
+                                        @if ($photoCount > 1)
+                                            <button type="button" class="area-photos-btn" data-area-photos
+                                                    data-title="{{ $area->name }}"
+                                                    data-photos="{{ json_encode($area->images->map(fn ($image) => media_url($image->path))->values()) }}"
+                                                    aria-label="{{ __('ดูรูป :name ทั้งหมด :count รูป', ['name' => $area->name, 'count' => $photoCount]) }}">
+                                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>
+                                                {{ __(':count รูป', ['count' => $photoCount]) }}
+                                            </button>
+                                        @endif
+                                        <span class="status-chip" data-area-status="{{ $area->id }}" data-state="{{ $info['reason'] ? 'closed' : ($openCount ? 'open' : 'full') }}">
+                                            {{ $info['reason'] ?? ($openCount ? __('ว่าง :count ช่วง', ['count' => $openCount]) : __('เต็มแล้ว')) }}
+                                        </span>
                                     </span>
                                 </span>
                             </span>
                             <span class="area-check" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                             </span>
-                        </label>
+                        </div>
                     @endforeach
                 </div>
+                @if ($areas->contains(fn ($area) => $area->images->count() > 1))
+                    @include('partials.area-photos')
+                @endif
             </section>
 
             @if ($services->isNotEmpty())
