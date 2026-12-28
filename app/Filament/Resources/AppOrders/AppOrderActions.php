@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AppOrders;
 
+use App\Filament\Support\SlipCheckUi;
 use App\Models\AppOrder;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -23,7 +24,8 @@ class AppOrderActions
 
     public static function all(): array
     {
-        return [self::markPaid(), self::viewSlip(), self::cancel(), self::reopen()];
+        // The orders page is owner-only, so "check again" needs no extra permission.
+        return [self::markPaid(), self::viewSlip(), SlipCheckUi::recheckAction(''), self::cancel(), self::reopen()];
     }
 
     public static function viewSlip(): Action

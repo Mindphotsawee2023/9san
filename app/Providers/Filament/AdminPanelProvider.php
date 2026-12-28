@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\ChangePassword;
 use App\Filament\Pages\DisplaySettings;
+use App\Http\Controllers\Admin\LiveUpdatesController;
 use App\Support\AdminDisplay;
 use App\Support\SiteProfile;
 use Filament\Actions\Action;
@@ -25,6 +26,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -68,6 +70,12 @@ class AdminPanelProvider extends PanelProvider
             ])
             // Nudge anyone still on the starter password (checked once at login).
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => session('weak_password') ? view('filament.weak-password-banner') : '')
+            // Live updates: the bell keeps new bookings, sign-ups, orders and slip results;
+            // every page asks /admin/live every 10 s and refreshes what changed.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
+            ->authenticatedRoutes(fn () => Route::get('live', LiveUpdatesController::class)->name('live'))
+            ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->check() ? view('filament.live-updates') : '')
             ->sidebarCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

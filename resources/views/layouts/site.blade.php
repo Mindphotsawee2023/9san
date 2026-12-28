@@ -23,6 +23,8 @@
         window.MomentsToneFonts = @json($toneFonts);
         (function () {
             var d = document.documentElement, tone = 'a', mode = 'light', size = '100';
+            // Controls that need JavaScript (copy link on cards) show only with it.
+            d.classList.add('has-js');
             try {
                 tone = localStorage.getItem('moments.tone') || 'a';
                 mode = localStorage.getItem('moments.mode') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

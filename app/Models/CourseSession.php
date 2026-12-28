@@ -35,18 +35,22 @@ class CourseSession extends Model
         $query->where('is_active', true)->whereDate('date', '>=', today())->orderBy('date')->orderBy('start_time');
     }
 
-    /** Adds taken_seats, counting registrations that hold a seat. */
+    /** Adds taken_seats: seats held by sign-ups, a group counting each of its people. */
     public function scopeWithTakenSeats(Builder $query): void
     {
-        $query->withCount(['registrations as taken_seats' => fn (Builder $q) => $q->whereIn('status', CourseRegistration::HOLDING_STATUSES)]);
+        $query->addSelect(['taken_seats' => CourseRegistration::seatsHeldQuery()->whereColumn('course_session_id', 'course_sessions.id')]);
+    }
+
+    public function takenSeats(): int
+    {
+        return array_key_exists('taken_seats', $this->attributes)
+            ? (int) $this->taken_seats
+            : (int) $this->registrations()->whereIn('status', CourseRegistration::HOLDING_STATUSES)->sum('seats');
     }
 
     public function seatsLeft(): int
     {
-        $taken = $this->taken_seats
-            ?? $this->registrations()->whereIn('status', CourseRegistration::HOLDING_STATUSES)->count();
-
-        return max(0, $this->capacity - $taken);
+        return max(0, $this->capacity - $this->takenSeats());
     }
 
     public function timeRange(): string

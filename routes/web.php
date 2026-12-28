@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\SlipController;
 use App\Http\Controllers\AppOrderController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\EngagementController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
@@ -31,6 +32,12 @@ Route::get('/courses/registered', [CourseController::class, 'registered'])->name
 Route::get('/courses/{course:slug}', [CourseController::class, 'show'])->name('courses.show');
 Route::post('/courses/{course:slug}/register', [CourseController::class, 'register'])->middleware('throttle:10,1')->name('courses.register');
 Route::post('/courses/{course:slug}/interest', [CourseController::class, 'interest'])->middleware('throttle:10,1')->name('courses.interest');
+Route::post('/courses/{course:slug}/like', [EngagementController::class, 'like'])->middleware('throttle:30,1')->name('courses.like');
+Route::get('/courses/{course:slug}/documents/{document}', [EngagementController::class, 'openDocument'])->whereNumber('document')->middleware('throttle:60,1')->name('courses.document');
+Route::get('/courses/{course:slug}/documents/{document}/download', [EngagementController::class, 'downloadDocument'])->whereNumber('document')->middleware('throttle:30,1')->name('courses.document.download');
+
+// The share bar reports each share so stories and courses can show how often they were shared.
+Route::post('/share/{type}/{id}', [EngagementController::class, 'share'])->whereIn('type', ['story', 'course'])->whereNumber('id')->middleware('throttle:30,1')->name('share');
 
 Route::get('/admin/slips/bookings/{booking}', [SlipController::class, 'booking'])->name('admin.slips.booking');
 Route::get('/admin/slips/registrations/{registration}', [SlipController::class, 'registration'])->name('admin.slips.registration');
@@ -44,6 +51,7 @@ Route::get('/gallery', GalleryController::class)->name('gallery');
 // The search box asks again as the visitor types (debounced), so allow a steady pace.
 Route::get('/stories', [StoryController::class, 'index'])->middleware('throttle:60,1')->name('stories');
 Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('story')->name('stories.show');
+Route::post('/stories/{story}/like', [EngagementController::class, 'likeStory'])->whereNumber('story')->middleware('throttle:30,1')->name('stories.like');
 
 Route::get('/apps', [ShowcaseAppController::class, 'index'])->name('apps');
 Route::get('/apps/{showcaseApp:slug}', [ShowcaseAppController::class, 'show'])->name('apps.show');

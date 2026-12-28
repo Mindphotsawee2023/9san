@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CourseRegistrations;
 
+use App\Filament\Support\SlipCheckUi;
 use App\Models\CourseRegistration;
 use App\Models\CourseSession;
 use App\Models\User;
@@ -75,6 +76,7 @@ class RegistrationActions
             self::placeInSession(),
             self::viewSlip(),
             self::verifyPayment(),
+            SlipCheckUi::recheckAction(),
             self::rejectPayment(),
             self::complete(),
             self::unverifyPayment(),
@@ -116,7 +118,7 @@ class RegistrationActions
                     ->required()
                     ->options(fn (CourseRegistration $record) => CourseSession::upcoming()->withTakenSeats()
                         ->where('course_id', $record->course_id)->get()
-                        ->filter(fn (CourseSession $s) => $s->seatsLeft() > 0)
+                        ->filter(fn (CourseSession $s) => $s->seatsLeft() >= ($record->course?->minSeats() ?? 1))
                         ->mapWithKeys(fn (CourseSession $s) => [$s->id => self::sessionLabel($s).' · ว่าง '.$s->seatsLeft().' ที่']))
                     ->noOptionsMessage('ยังไม่มีรอบที่ว่าง เพิ่มรอบได้ที่หน้าคอร์สเรียน'),
             ])
@@ -125,7 +127,7 @@ class RegistrationActions
                 $placed = $record->placeInSession(CourseSession::findOrFail($data['session_id']));
                 $placed
                     ? Notification::make()->title('จัด '.$record->name.' เข้ารอบแล้ว')->success()->send()
-                    : Notification::make()->title('รอบนี้เต็มแล้ว กรุณาเลือกรอบอื่น')->danger()->send();
+                    : Notification::make()->title('รอบนี้ที่นั่งไม่พอแล้ว กรุณาเลือกรอบอื่น')->danger()->send();
             });
     }
 

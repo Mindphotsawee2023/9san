@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Bookings\Schemas;
 
 use App\Filament\Resources\Bookings\BookingBadges;
+use App\Filament\Support\SlipCheckUi;
 use App\Filament\Support\SlipPreview;
 use App\Models\Booking;
 use Filament\Infolists\Components\TextEntry;
@@ -73,7 +74,9 @@ class BookingInfolist
                         TextEntry::make('payment_checked_at')
                             ->label('ตรวจโดย')
                             ->placeholder('—')
-                            ->formatStateUsing(fn ($state, Booking $record) => ($record->paymentChecker?->name ?? '—').' · '.self::dateTime($state)),
+                            ->formatStateUsing(fn ($state, Booking $record) => SlipCheckUi::byWhom($record->paymentChecker, $state)),
+                        SlipCheckUi::entry()
+                            ->visible(fn (Booking $record) => filled($record->slip_path) && auth()->user()?->hasAbility('slips.verify')),
                         TextEntry::make('slip_path')
                             ->label('สลิป')
                             ->placeholder('ยังไม่ได้แนบ')
@@ -89,7 +92,7 @@ class BookingInfolist
                         TextEntry::make('confirmed_at')
                             ->label('ยืนยันโดย')
                             ->placeholder('—')
-                            ->formatStateUsing(fn ($state, Booking $record) => ($record->confirmer?->name ?? '—').' · '.self::dateTime($state)),
+                            ->formatStateUsing(fn ($state, Booking $record) => SlipCheckUi::byWhom($record->confirmer, $state)),
                         TextEntry::make('completed_at')->label('ใช้บริการแล้ว')->placeholder('—')->formatStateUsing(fn ($state) => self::dateTime($state)),
                         TextEntry::make('cancelled_at')->label('ยกเลิกเมื่อ')->placeholder('—')->formatStateUsing(fn ($state) => self::dateTime($state)),
                         TextEntry::make('cancellation_accepted_at')

@@ -30,9 +30,10 @@ class ShowcaseAppTest extends TestCase
 
     public function test_menu_links_to_our_apps(): void
     {
-        $this->get('/')->assertOk()->assertSee('แอปของเรา')->assertSee(route('apps'), false);
-        $this->get('/apps')->assertOk()->assertSee('ยังไม่มีแอปที่เปิดให้ชม');
-        $this->get('/?lang=en')->assertSee('Our Apps');
+        $this->get('/')->assertOk()->assertSee('บริการของเรา')->assertDontSee('แอปของเรา')->assertSee(route('apps'), false);
+        $this->get('/apps')->assertOk()->assertSee('ยังไม่มีบริการที่เปิดให้ชม');
+        $this->get('/?lang=en')->assertSee('Our Services');
+        $this->get('/?lang=zh')->assertSee('我们的服务');
     }
 
     public function test_only_the_owner_can_manage_apps(): void

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlipChecks;
 use App\Models\Concerns\KeepsPhoneDigits;
 use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Booking extends Model
 {
+    use HasSlipChecks;
     use KeepsPhoneDigits;
     use RecordsPaymentAccount;
 
@@ -144,14 +146,28 @@ class Booking extends Model
         return $this->payment_status !== 'verified' && $this->status !== 'cancelled';
     }
 
-    public function confirm(User $by): void
+    /** $by is null when the system did it (a slip that passed SlipOK). */
+    public function confirm(?User $by): void
     {
-        $this->update(['status' => 'confirmed', 'confirmed_by' => $by->id, 'confirmed_at' => now()]);
+        $this->update(['status' => 'confirmed', 'confirmed_by' => $by?->id, 'confirmed_at' => now()]);
     }
 
-    public function verifyPayment(User $by): void
+    public function verifyPayment(?User $by): void
     {
-        $this->update(['payment_status' => 'verified', 'payment_checked_by' => $by->id, 'payment_checked_at' => now()]);
+        $this->update(['payment_status' => 'verified', 'payment_checked_by' => $by?->id, 'payment_checked_at' => now()]);
+    }
+
+    public function slipNeedsCheck(): bool
+    {
+        return filled($this->slip_path) && (float) $this->amount > 0 && $this->canVerifyPayment();
+    }
+
+    public function markPaidBySlip(): void
+    {
+        $this->verifyPayment(null);
+        if ($this->canBeConfirmed()) {
+            $this->confirm(null);
+        }
     }
 
     /** Undo a payment check made by mistake. */

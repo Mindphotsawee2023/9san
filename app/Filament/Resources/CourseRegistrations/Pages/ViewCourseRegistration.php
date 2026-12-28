@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\CourseRegistrations\Pages;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\CourseRegistrations\CourseRegistrationResource;
 use App\Filament\Resources\CourseRegistrations\RegistrationActions;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewCourseRegistration extends ViewRecord
 {
+    use RefreshesLive;
+
     protected static string $resource = CourseRegistrationResource::class;
 
     public function mount(int|string $record): void

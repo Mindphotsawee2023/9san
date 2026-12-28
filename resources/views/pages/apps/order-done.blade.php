@@ -7,8 +7,13 @@
                 <span class="done-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                 </span>
-                <h1>{{ __('ส่งคำสั่งซื้อเรียบร้อยแล้ว') }}</h1>
-                <p>{{ __('เราจะตรวจสลิปและติดต่อกลับเพื่อส่งมอบแอป กรุณาเก็บรหัสคำสั่งซื้อไว้') }}</p>
+                @if ($order->status === 'paid')
+                    <h1>{{ __('สั่งซื้อสำเร็จ ชำระเงินเรียบร้อยแล้ว') }}</h1>
+                    <p>{{ __('ระบบตรวจสลิปแล้ว เราจะติดต่อกลับเพื่อส่งมอบแอป กรุณาเก็บรหัสคำสั่งซื้อไว้') }}</p>
+                @else
+                    <h1>{{ __('ส่งคำสั่งซื้อเรียบร้อยแล้ว') }}</h1>
+                    <p>{{ __('เราจะตรวจสลิปและติดต่อกลับเพื่อส่งมอบแอป กรุณาเก็บรหัสคำสั่งซื้อไว้') }}</p>
+                @endif
 
                 <div class="done-code">
                     <small>{{ __('รหัสคำสั่งซื้อ') }}</small>
@@ -22,7 +27,7 @@
                         <div><dt>{{ __('โอนเข้าบัญชี') }}</dt><dd>{{ $order->payment_account_label }}</dd></div>
                     @endif
                     <div><dt>{{ __('ติดต่อกลับที่') }}</dt><dd>{{ $order->phone }}@if ($order->line_id) · LINE {{ $order->line_id }}@endif</dd></div>
-                    <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="pending">{{ __('รอตรวจสลิป') }}</span></dd></div>
+                    <div><dt>{{ __('สถานะ') }}</dt><dd>@if ($order->status === 'paid')<span class="status-chip" data-state="open">{{ __('ชำระแล้ว') }}</span>@else<span class="status-chip" data-state="pending">{{ __('รอตรวจสลิป') }}</span>@endif</dd></div>
                 </dl>
 
                 <div class="invite-actions">

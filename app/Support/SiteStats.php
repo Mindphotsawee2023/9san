@@ -44,8 +44,8 @@ class SiteStats
             'visitors' => PageVisit::count(),
             // Space bookings that still stand.
             'bookings' => Booking::whereIn('status', Booking::HOLDING_STATUSES)->count(),
-            // One sign-up is one learner; waitlist is interest, not a place.
-            'learners' => CourseRegistration::whereIn('status', CourseRegistration::HOLDING_STATUSES)->count(),
+            // Learners holding a seat (a group counts each of its people); waitlist is interest, not a place.
+            'learners' => (int) CourseRegistration::whereIn('status', CourseRegistration::HOLDING_STATUSES)->sum('seats'),
             'today' => PageVisit::whereDate('visited_on', today())->count(),
         ];
     }

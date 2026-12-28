@@ -12,6 +12,17 @@
                 @if (filled($story->intro))
                     <p class="story-lead">{{ $story->intro }}</p>
                 @endif
+                <div class="story-engage">
+                    <p class="story-stats">
+                        @include('partials.stat-icon', ['name' => 'eye'])
+                        <span>{{ __(':count ผู้อ่าน', ['count' => number_format($story->view_count)]) }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span data-like-stat data-text-count="{{ __(':count ถูกใจ') }}">{{ __(':count ถูกใจ', ['count' => number_format($story->like_count)]) }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span data-share-count data-text-count="{{ __(':count แชร์') }}">{{ __(':count แชร์', ['count' => number_format($story->share_count)]) }}</span>
+                    </p>
+                    @include('partials.share-bar', ['type' => 'story', 'model' => $story])
+                </div>
             </div>
         </header>
 
@@ -33,6 +44,21 @@
             </div>
 
             <p class="story-signoff" lang="en">— {{ \App\Support\SiteProfile::name() }} —</p>
+
+            {{-- Like and share at the end of the story; the like form also works without JavaScript. --}}
+            <section class="story-like" id="story-like" aria-labelledby="story-like-title">
+                <h2 id="story-like-title">{{ __('ชอบเรื่องนี้ไหม') }}</h2>
+                <form method="post" action="{{ route('stories.like', $story) }}" class="story-like-form" data-like
+                      data-text-like="{{ __('ถูกใจเรื่องนี้') }}" data-text-liked="{{ __('ถูกใจแล้ว') }}" data-text-count="{{ __(':count คนถูกใจเรื่องนี้') }}">
+                    @csrf
+                    <button type="submit" @class(['like-btn', 'is-liked' => $liked]) aria-pressed="{{ $liked ? 'true' : 'false' }}" data-like-button>
+                        @include('partials.stat-icon', ['name' => 'heart', 'size' => 22])
+                        <span data-like-label>{{ $liked ? __('ถูกใจแล้ว') : __('ถูกใจเรื่องนี้') }}</span>
+                    </button>
+                    <p class="like-count" data-like-count aria-live="polite">{{ __(':count คนถูกใจเรื่องนี้', ['count' => number_format($story->like_count)]) }}</p>
+                </form>
+                @include('partials.share-bar', ['type' => 'story', 'model' => $story, 'label' => __('แชร์เรื่องนี้')])
+            </section>
 
             @if ($newer || $older)
                 <nav class="story-pager" aria-label="{{ __('เรื่องอื่น ๆ') }}">

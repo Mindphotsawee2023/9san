@@ -16,12 +16,13 @@
          data-text-searching="{{ __('กำลังค้นหา...') }}"
          data-text-error="{{ __('ค้นหาไม่สำเร็จ กรุณาลองใหม่') }}"
          data-text-busy="{{ __('ค้นหาบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่') }}"
-         data-text-remove="{{ __('ลบออกจากเครื่องนี้') }}">
+         data-text-remove="{{ __('ลบออกจากเครื่องนี้') }}"
+         data-text-updated="{{ __('อัปเดตแล้ว :code ตอนนี้ :status') }}">
 
         <aside class="lookup-panel">
             <div>
                 <h2>{{ __('ค้นหาการจอง') }}</h2>
-                <p class="lookup-lead">{{ __('สถานะอัปเดตเองทุก 1 นาทีขณะเปิดหน้านี้') }}</p>
+                <p class="lookup-lead">{{ __('สถานะอัปเดตเองทุก 15 วินาทีขณะเปิดหน้านี้') }}</p>
             </div>
 
             <form class="lookup-form" method="get" action="{{ route('lookup') }}" role="search" data-lookup-form>
@@ -48,6 +49,8 @@
             </div>
         </aside>
 
+        {{-- Says which booking changed when a quiet refresh brings a new status. --}}
+        <p class="sr-only" role="status" data-lookup-announce></p>
         <section class="lookup-results" aria-label="{{ __('ผลการค้นหา') }}" aria-live="polite" aria-busy="false" data-lookup-results>
             @if ($search)
                 @include('partials.lookup-results', ['query' => $query, 'search' => $search])

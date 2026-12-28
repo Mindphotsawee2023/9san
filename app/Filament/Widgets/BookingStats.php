@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Booking;
 use App\Models\PageVisit;
@@ -12,6 +13,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Work for today: bookings, requests to confirm, slips to check, visitors. */
 class BookingStats extends StatsOverviewWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 1;
 
     protected ?string $pollingInterval = '60s';

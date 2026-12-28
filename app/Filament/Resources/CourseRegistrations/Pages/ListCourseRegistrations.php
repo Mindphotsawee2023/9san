@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CourseRegistrations\Pages;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\CourseRegistrations\CourseRegistrationResource;
 use App\Models\CourseRegistration;
 use Filament\Resources\Pages\ListRecords;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListCourseRegistrations extends ListRecords
 {
+    use RefreshesLive;
+
     protected static string $resource = CourseRegistrationResource::class;
 
     public function getTabs(): array

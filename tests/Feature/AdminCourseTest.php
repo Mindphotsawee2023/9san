@@ -219,6 +219,7 @@ class AdminCourseTest extends TestCase
             ->fillForm([
                 'title' => ['th' => 'คอร์สมีค่าเรียน', 'en' => '', 'zh' => ''],
                 'slug' => 'paid-course',
+                'price_mode' => 'single',
                 'price' => 900,
                 'capacity' => 5,
                 'is_published' => true,
@@ -232,6 +233,7 @@ class AdminCourseTest extends TestCase
             ->fillForm([
                 'title' => ['th' => 'คอร์สมีค่าเรียน', 'en' => '', 'zh' => ''],
                 'slug' => 'paid-course',
+                'price_mode' => 'single',
                 'price' => 900,
                 'capacity' => 5,
                 'is_published' => true,

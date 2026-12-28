@@ -1,9 +1,10 @@
 // Theme (mode + tone) is first applied by an inline script in <head> to avoid a flash.
 // This file wires up the mobile menu and the Morphing FAB.
 
+import { initCardCopy, initLike, initShare, initWorks } from './engage';
 import { initReserve } from './reserve';
 import { initKeepCode, initLookup } from './my-bookings';
-import { initAreaPhotos, initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initMenuScroll, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
+import { initAreaPhotos, initCoursePricing, initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initMenuScroll, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
 import { initProtect } from './protect';
 import { initStories } from './stories';
 
@@ -178,6 +179,7 @@ function focusFormErrors() {
 initMenu();
 initFab();
 initPayChoice(); // before initReserve, which refreshes it per area
+initCoursePricing();
 initQrDialog();
 initReserve();
 initAreaPhotos();
@@ -194,6 +196,10 @@ initLangMenu();
 initWelcomeReader();
 initPurposeReader();
 initStories();
+initWorks();
+initShare();
+initLike();
+initCardCopy();
 initWelcomeJump(); // after the reader has cut the letter to its final height
 focusFormErrors();
 

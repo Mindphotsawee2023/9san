@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Bookings;
 
+use App\Filament\Support\SlipCheckUi;
 use App\Models\Booking;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -41,6 +42,7 @@ class BookingActions
             self::confirm(),
             self::viewSlip(),
             self::verifyPayment(),
+            SlipCheckUi::recheckAction(),
             self::complete(),
             self::unverifyPayment(),
             self::cancel(),

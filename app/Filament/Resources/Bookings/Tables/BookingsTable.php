@@ -4,18 +4,20 @@ namespace App\Filament\Resources\Bookings\Tables;
 
 use App\Filament\Resources\Bookings\BookingActions;
 use App\Filament\Resources\Bookings\BookingBadges;
+use App\Filament\Support\SlipCheckUi;
 use App\Models\Area;
 use App\Models\Booking;
 use Filament\Actions\ActionGroup;
-use Filament\Support\Enums\Size;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Support\Enums\Size;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class BookingsTable
 {
@@ -31,6 +33,7 @@ class BookingsTable
                     ViewAction::make()->label('ดูรายละเอียด'),
                     BookingActions::viewSlip(),
                     BookingActions::verifyPayment(),
+                    SlipCheckUi::recheckAction(),
                     BookingActions::complete(),
                     BookingActions::unverifyPayment(),
                     BookingActions::cancel(),
@@ -69,6 +72,7 @@ class BookingsTable
                 ->formatStateUsing(fn ($state) => BookingBadges::PAYMENT_LABELS[$state] ?? $state)
                 ->color(fn ($state) => BookingBadges::paymentColor($state))
                 ->visibleFrom('md'),
+            SlipCheckUi::column()->visibleFrom('lg'),
             TextColumn::make('code')
                 ->label('รหัส')
                 ->searchable()
@@ -115,6 +119,7 @@ class BookingsTable
                     'none' => $query->whereNull('slip_path')->where('payment_status', '!=', 'verified'),
                     default => $query,
                 }),
+            SlipCheckUi::filter(),
             Filter::make('date_range')
                 ->label('ช่วงวันที่')
                 ->schema([
@@ -127,10 +132,10 @@ class BookingsTable
                 ->indicateUsing(function (array $data): array {
                     $indicators = [];
                     if ($data['from'] ?? null) {
-                        $indicators[] = 'ตั้งแต่ '.display_date(\Illuminate\Support\Carbon::parse($data['from']), 'j M');
+                        $indicators[] = 'ตั้งแต่ '.display_date(Carbon::parse($data['from']), 'j M');
                     }
                     if ($data['until'] ?? null) {
-                        $indicators[] = 'ถึง '.display_date(\Illuminate\Support\Carbon::parse($data['until']), 'j M');
+                        $indicators[] = 'ถึง '.display_date(Carbon::parse($data['until']), 'j M');
                     }
 
                     return $indicators;

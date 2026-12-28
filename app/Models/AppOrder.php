@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlipChecks;
 use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /** An order for one of "Our Apps", sent with a payment slip and checked by the owner. */
 class AppOrder extends Model
 {
+    use HasSlipChecks;
     use RecordsPaymentAccount;
 
     public const STATUSES = [
@@ -65,6 +67,16 @@ class AppOrder extends Model
     public function statusLabel(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
+    }
+
+    public function slipNeedsCheck(): bool
+    {
+        return $this->status === 'pending' && filled($this->slip_path);
+    }
+
+    public function markPaidBySlip(): void
+    {
+        $this->markPaid(null);
     }
 
     public function markPaid(?User $by): void

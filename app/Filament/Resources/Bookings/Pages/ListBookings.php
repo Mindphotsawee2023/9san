@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Bookings\Pages;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Booking;
 use Filament\Resources\Pages\ListRecords;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListBookings extends ListRecords
 {
+    use RefreshesLive;
+
     protected static string $resource = BookingResource::class;
 
     public function getTabs(): array

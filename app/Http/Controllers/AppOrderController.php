@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AppOrder;
 use App\Models\ShowcaseApp;
+use App\Services\SlipVerifier;
+use App\Support\AdminAlerts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -79,6 +81,10 @@ class AppOrderController extends Controller
             Storage::disk('local')->delete($slipPath);
             throw $e;
         }
+
+        // SlipOK: a slip that passes marks the order paid. Never blocks.
+        app(SlipVerifier::class)->verify($order);
+        AdminAlerts::newAppOrder($order);
 
         return redirect()->route('apps.order.done', $showcaseApp)->with('app_order_id', $order->id);
     }

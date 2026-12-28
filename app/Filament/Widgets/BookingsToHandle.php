@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\Bookings\BookingActions;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Bookings\Tables\BookingsTable;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 /** Upcoming bookings that still need someone: waiting for confirmation or a slip check. */
 class BookingsToHandle extends TableWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 4;
 
     protected int|string|array $columnSpan = 'full';

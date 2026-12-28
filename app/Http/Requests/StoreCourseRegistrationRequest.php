@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\CourseRegistration;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /** Used for both a seat request and an "interested" (waitlist) request. */
 class StoreCourseRegistrationRequest extends FormRequest
@@ -18,6 +20,8 @@ class StoreCourseRegistrationRequest extends FormRequest
 
         return [
             'course_session_id' => $isInterest ? ['prohibited'] : ['required', 'integer'],
+            // Which of the course's prices; the amount and seats are the course's (CourseController::register).
+            'pricing' => $isInterest ? ['prohibited'] : ['nullable', 'string', Rule::in(CourseRegistration::PRICINGS)],
             'name' => ['required', 'string', 'min:2', 'max:90'],
             'phone' => ['required', 'string', 'max:25', 'regex:/^[+\d\s()\-]{8,25}$/'],
             'line_id' => ['nullable', 'string', 'max:90'],
@@ -36,6 +40,7 @@ class StoreCourseRegistrationRequest extends FormRequest
     {
         return [
             'course_session_id.*' => __('กรุณาเลือกรอบเรียน'),
+            'pricing.*' => __('กรุณาเลือกว่าจะมาคนเดียวหรือมาเป็นกลุ่ม'),
             'name.*' => __('กรุณากรอกชื่อ 2–90 ตัวอักษร'),
             'phone.*' => __('กรุณากรอกเบอร์โทรให้ถูกต้อง (อย่างน้อย 8 หลัก)'),
             'line_id.*' => __('LINE ID ยาวได้ไม่เกิน 90 ตัวอักษร'),

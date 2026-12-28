@@ -2047,12 +2047,25 @@
         position: relative;
         display: block;
         aspect-ratio: 16 / 9;
+        overflow: hidden;
         background: linear-gradient(135deg, var(--primary), var(--header));
     }
+    /* Out of the flow, so any picture shape keeps the frame's size. */
     .course-card-media img {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
+    }
+    /* "Whole picture" (set per course in admin): nothing is cropped; a blurred copy of the
+       same picture fills the frame around it instead of empty bars. */
+    .is-whole > .course-cover {
+        object-fit: contain;
+    }
+    .course-cover-backdrop {
+        filter: blur(14px) brightness(0.85);
+        transform: scale(1.08);
     }
     .course-card-media .course-badge {
         position: absolute;
@@ -2103,6 +2116,123 @@
     .course-meta strong {
         color: var(--primary);
     }
+    /* Course prices (partials/price): single and group side by side. */
+    .price-tags {
+        display: grid;
+        gap: 0.5rem;
+        grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+    }
+    .price-tags:not(.is-pair) {
+        grid-template-columns: minmax(0, 15rem);
+    }
+    .price-tag {
+        position: relative;
+        display: grid;
+        gap: 0.1rem;
+        margin: 0;
+        padding: 0.55rem 0.8rem;
+        border-radius: 14px;
+        background: var(--band);
+        color: var(--text);
+    }
+    .price-tag.is-group {
+        background: color-mix(in srgb, var(--primary) 13%, var(--surface));
+    }
+    /* Room under the saving badge, so it never sits on the label. */
+    .price-tag:has(.price-save) {
+        padding-top: 0.95rem;
+    }
+    .price-label {
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    .price-value {
+        font-size: 0.85rem;
+        color: var(--muted);
+    }
+    .price-value strong {
+        font-size: 1.2rem;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+    }
+    .price-save {
+        position: absolute;
+        top: -0.6rem;
+        right: 0.6rem;
+        padding: 0.05rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        background: #a8652c;
+        color: #fff;
+    }
+    .price-tags.is-hero {
+        width: min(100%, 26rem);
+        margin-top: 0.3rem;
+    }
+    .price-tags.is-hero .price-tag {
+        background: rgb(255 255 255 / 0.08);
+        border: 1px solid rgb(255 255 255 / 0.18);
+        color: var(--header-ink);
+    }
+    .price-tags.is-hero .price-tag.is-group {
+        background: rgb(255 255 255 / 0.16);
+    }
+    .price-tags.is-hero :is(.price-label, .price-value) {
+        color: var(--header-muted);
+    }
+    .price-tags.is-hero .price-value strong {
+        color: var(--header-ink);
+    }
+
+    /* Sign-up form: single or group. */
+    .pricing-list {
+        display: grid;
+        gap: 0.5rem;
+    }
+    .pricing-option {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding: 0.6rem 0.9rem;
+        border-radius: 16px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        transition: border-color 0.2s ease;
+    }
+    .pricing-option input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .pricing-text {
+        display: grid;
+    }
+    .pricing-text small {
+        color: var(--muted);
+    }
+    .pricing-option b {
+        color: var(--primary);
+        white-space: nowrap;
+    }
+    .pricing-option:has(input:checked) {
+        border-color: var(--primary);
+        background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+    }
+    .pricing-option:has(input:focus-visible) {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+    }
+    @media (hover: hover) {
+        .pricing-option:hover {
+            border-color: var(--primary);
+        }
+    }
+
     .course-next {
         display: flex;
         flex-wrap: wrap;
@@ -2353,14 +2483,20 @@
         text-decoration: underline;
     }
     .course-hero-media {
+        position: relative;
         margin: 0;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+        border-radius: 22px;
+        background: rgb(0 0 0 / 0.2);
+        box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
     }
     .course-hero-media img {
+        position: absolute;
+        inset: 0;
         width: 100%;
-        aspect-ratio: 16 / 10;
+        height: 100%;
         object-fit: cover;
-        border-radius: 22px;
-        box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
     }
 
     .course-layout {
@@ -3289,6 +3425,37 @@
     .track-card[data-cancelled] {
         background: var(--band);
     }
+    /* A card whose status just changed on a live refresh (resources/js/my-bookings.js). */
+    .track-card.is-updated {
+        animation: track-updated 2.4s ease-out;
+    }
+    @keyframes track-updated {
+        0%, 35% {
+            border-color: var(--accent, #2d5845);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #2d5845) 22%, transparent);
+        }
+        100% {
+            box-shadow: 0 0 0 0 transparent;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .track-card.is-updated {
+            animation: none;
+            outline: 3px solid var(--accent, #2d5845);
+            outline-offset: 2px;
+        }
+    }
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
     .track-top {
         display: flex;
         align-items: flex-start;
@@ -3890,7 +4057,7 @@
         grid-template-columns: minmax(0, 1fr);
     }
     /* A long intro stops at five lines; "Read this story" opens the rest. */
-    .journal-grid .story-card-body p {
+    .journal-grid .story-card-body > p {
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 5;
@@ -4878,6 +5045,572 @@
     .fab[data-open='true'] .fab-trigger .icon-close {
         opacity: 1;
         transform: none;
+    }
+
+    /* ---- Our Services: category chips */
+    .svc-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 0 0 1.75rem;
+    }
+    .svc-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        padding: 0.45rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+        font-weight: 500;
+        text-decoration: none;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .svc-chip:hover {
+        border-color: var(--accent);
+    }
+    .svc-chip small {
+        font-size: 0.78rem;
+        color: var(--muted);
+        background: var(--band);
+        border-radius: 999px;
+        padding: 0.05rem 0.5rem;
+    }
+    .svc-chip.is-on {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-ink);
+    }
+    .svc-chip.is-on small {
+        background: rgb(255 255 255 / 0.2);
+        color: var(--primary-ink);
+    }
+    .svc-cats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .svc-cats li {
+        font-size: 0.78rem;
+        background: var(--chip-bg);
+        color: var(--chip-ink);
+        border-radius: 999px;
+        padding: 0.1rem 0.65rem;
+    }
+    .svc-cats-head li {
+        padding: 0;
+        background: rgb(255 255 255 / 0.12);
+        color: var(--header-ink);
+    }
+    .svc-cats-head a {
+        display: inline-block;
+        padding: 0.15rem 0.75rem;
+        color: inherit;
+        text-decoration: none;
+    }
+    .svc-cats-head a:hover {
+        text-decoration: underline;
+    }
+
+    /* ---- Works on a service page; more than three scroll inside the box */
+    .app-works-count {
+        font-size: 0.95rem;
+        font-weight: 400;
+        color: var(--muted);
+    }
+    .works-list {
+        display: grid;
+        gap: 0.75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .works-box.is-scroll {
+        max-height: var(--works-height, 24rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scroll-behavior: smooth;
+        padding-right: 0.25rem;
+        border-radius: 14px;
+    }
+    .works-box.is-scroll:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 4px;
+    }
+    .work {
+        display: grid;
+        grid-template-columns: 10.5rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.65rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+    }
+    .work-cover {
+        display: block;
+        aspect-ratio: 16 / 10;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--band);
+    }
+    .work-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.3s ease;
+    }
+    .work:hover .work-cover img {
+        transform: scale(1.03);
+    }
+    .work-initial {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 100%;
+        color: #fff;
+        font: 600 1.8rem var(--font-heading);
+        background: var(--primary);
+    }
+    .work-initial[data-tint='1'] { background: var(--cta); }
+    .work-initial[data-tint='2'] { background: var(--header); }
+    .work-initial[data-tint='3'] { background: #56644a; }
+    .work-initial[data-tint='4'] { background: var(--accent); }
+    .work-text h3 {
+        margin: 0 0 0.2rem;
+        font-size: 1.05rem;
+        line-height: 1.4;
+        color: var(--heading);
+        overflow-wrap: anywhere;
+    }
+    .work-text small {
+        color: var(--muted);
+        font-size: 0.85rem;
+        overflow-wrap: anywhere;
+    }
+    .work-open {
+        white-space: nowrap;
+    }
+    .works-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+    .works-nav-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+    .works-nav button {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--heading);
+        cursor: pointer;
+    }
+    .works-nav button:hover:not(:disabled) {
+        border-color: var(--accent);
+    }
+    .works-nav button:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+    @media (max-width: 640px) {
+        .work {
+            grid-template-columns: 6.5rem minmax(0, 1fr);
+        }
+        .work-open {
+            grid-column: 1 / -1;
+            justify-self: stretch;
+            text-align: center;
+        }
+    }
+
+    /* ---- Reader / share / like counts */
+    .stat-icon {
+        flex: none;
+    }
+    .card-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.9rem;
+        margin: 0.25rem 0 0;
+        padding-top: 0.6rem;
+        border-top: 1px dashed var(--border);
+        font-size: 0.86rem;
+        color: var(--muted);
+        line-height: 1.5;
+    }
+    .story-card-body .card-stats {
+        line-height: 1.5;
+    }
+    .card-stats span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+    .card-stats b {
+        color: var(--heading);
+        font-weight: 600;
+    }
+    .story-engage {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 0.35rem;
+    }
+    .story-stats {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0;
+        font-size: 0.93rem;
+        color: var(--header-muted);
+    }
+
+    /* Share buttons sit on their own line, under the label or the counts. */
+    .share-bar {
+        display: grid;
+        gap: 0.55rem;
+        justify-items: start;
+    }
+    .share-label {
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+    .share-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .share-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 44px;
+        padding: 0.4rem 0.95rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.9rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .share-btn:hover {
+        border-color: var(--accent);
+    }
+    .share-btn:active {
+        transform: scale(0.97);
+    }
+    .share-logo {
+        display: inline-grid;
+        place-items: center;
+        width: 1.15rem;
+        height: 1.15rem;
+        border-radius: 5px;
+        color: #fff;
+        font: 700 0.65rem/1 system-ui, sans-serif;
+        font-style: normal;
+    }
+    .share-logo.is-line { background: #06c755; }
+    .share-logo.is-facebook { background: #1877f2; }
+    .share-status {
+        margin: 0;
+        min-height: 1.2em;
+        font-size: 0.85rem;
+        color: var(--primary);
+    }
+    .share-status:empty {
+        min-height: 0;
+    }
+    .story-reader-head .share-status {
+        color: var(--accent-soft);
+    }
+
+    /* ---- Course page: like card and statistics (rows in two groups) */
+    .course-aside {
+        display: grid;
+        align-content: start;
+        gap: 1.25rem;
+    }
+    .like-card form {
+        display: grid;
+        justify-items: center;
+        gap: 0.5rem;
+        text-align: center;
+    }
+    .like-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-height: 48px;
+        padding: 0.6rem 1.25rem;
+        border: 1.5px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--heading);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .like-btn:hover {
+        border-color: #d9536f;
+    }
+    .like-btn:active {
+        transform: scale(0.97);
+    }
+    .like-btn.is-liked {
+        background: #fbe7eb;
+        border-color: #d9536f;
+        color: #b4334f;
+    }
+    .like-btn.is-liked .stat-icon {
+        fill: currentColor;
+    }
+    .like-btn.is-popping .stat-icon {
+        animation: like-pop 0.35s ease;
+    }
+    @keyframes like-pop {
+        50% { transform: scale(1.3); }
+    }
+    .like-count {
+        margin: 0;
+        font-size: 0.92rem;
+        color: var(--muted);
+    }
+    .stat-card h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .stat-card h2 .stat-icon {
+        color: var(--primary);
+    }
+    .stat-group {
+        margin: 0.4rem 0 -0.4rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        color: var(--muted);
+    }
+    .stat-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .stat-list li {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px dashed var(--border);
+        color: var(--text);
+    }
+    .stat-list li:last-child {
+        border-bottom: 0;
+    }
+    .stat-ic {
+        display: grid;
+        place-items: center;
+        width: 2.1rem;
+        height: 2.1rem;
+        flex: none;
+        border-radius: 10px;
+        background: var(--band);
+        color: var(--primary);
+    }
+    .stat-list b {
+        margin-left: auto;
+        font: 600 1.15rem/1.2 var(--font-heading);
+        color: var(--heading);
+        white-space: nowrap;
+    }
+    .stat-list b small {
+        margin-left: 0.25rem;
+        font: 400 0.78rem var(--font-body);
+        color: var(--muted);
+    }
+    .stat-foot {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    /* Course documents: open and download are separate (both counted). */
+    .file-row.has-actions:hover {
+        transform: none;
+    }
+    .file-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.25rem 0.9rem;
+        margin-left: auto;
+    }
+    .file-actions .file-open {
+        padding: 0.35rem 0;
+        text-underline-offset: 3px;
+    }
+
+    /* ---- Story and course cards: a title of two lines at most, the foot pinned to the bottom */
+    .journal-grid .story-card-body,
+    .course-grid .course-card-body {
+        display: flex;
+        flex-direction: column;
+    }
+    /* Line height roomy enough that Thai vowels and tone marks stay inside their own line,
+       so nothing of the hidden third line peeks in under the "…". */
+    .card-title {
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+    .card-foot {
+        display: grid;
+        justify-items: start;
+        gap: 0.6rem;
+        margin-top: auto;
+        padding-top: 0.3rem;
+    }
+    .card-foot > .card-stats {
+        justify-self: stretch;
+        margin: 0;
+    }
+    .card-stats-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 0.75rem;
+        justify-self: stretch;
+        padding-top: 0.6rem;
+        border-top: 1px dashed var(--border);
+    }
+    .card-stats-line .card-stats {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .course-card-body .card-actions .btn {
+        margin-top: 0;
+    }
+
+    /* Copy link: a small button on cards (shown only with JavaScript), a tick while it says "Copied". */
+    .copy-mini {
+        display: none;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 44px;
+        padding: 0.3rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 0.84rem;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+    .has-js .copy-mini {
+        display: inline-flex;
+    }
+    .copy-mini:hover {
+        border-color: var(--accent);
+    }
+    .copy-mini:active,
+    .share-copy:active {
+        transform: scale(0.97);
+    }
+    .copy-mini.is-done,
+    .share-copy.is-done {
+        border-color: #3f9467;
+        background: #e8f5ed;
+        color: #256b45;
+    }
+    .copy-icon {
+        display: inline-grid;
+    }
+    .copy-icon > * {
+        grid-area: 1 / 1;
+    }
+    .copy-icon .is-tick,
+    .copy-icon[data-state='done'] .stat-icon:not(.is-tick) {
+        visibility: hidden;
+    }
+    .copy-icon[data-state='done'] .is-tick {
+        visibility: visible;
+    }
+
+    /* ---- Story page: like and share at the end of the story */
+    .story-like {
+        display: grid;
+        gap: 0.9rem;
+        margin-top: 2rem;
+        padding: 1.4rem 1.5rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+    }
+    .story-like h2 {
+        margin: 0;
+        font-size: 1.2rem;
+    }
+    .story-like-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem 1rem;
+    }
+    .story-like-form .like-btn {
+        width: auto;
+    }
+    @media (max-width: 479px) {
+        .story-like-form .like-btn {
+            width: 100%;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .work-cover img,
+        .like-btn,
+        .share-btn,
+        .copy-mini {
+            transition: none;
+        }
+        .work:hover .work-cover img {
+            transform: none;
+        }
+        .like-btn.is-popping .stat-icon {
+            animation: none;
+        }
+        .works-box.is-scroll {
+            scroll-behavior: auto;
+        }
     }
 }
 

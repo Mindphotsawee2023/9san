@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Story;
 use App\Support\StoryDisplay;
+use App\Support\VisitCounter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -54,16 +55,19 @@ class StoryController extends Controller
         return view('pages.stories.index', $data + ['hasStories' => $all->isNotEmpty()]);
     }
 
-    public function show(Story $story): View
+    public function show(Request $request, Story $story): View
     {
         $stories = Story::visible()->get(['id', 'title', 'publish_date', 'sort_order']);
         $position = $stories->search(fn (Story $s) => $s->is($story));
 
         // Drafts and stories scheduled for later are not public yet.
         abort_if($position === false, 404);
+        VisitCounter::once($request, $story, 'view_count');
+        $visitor = VisitCounter::visitorHash($request);
 
         return view('pages.stories.show', [
             'story' => $story,
+            'liked' => $visitor !== null && $story->likes()->where('visitor', $visitor)->exists(),
             'newer' => $stories->get($position - 1),
             'older' => $stories->get($position + 1),
             'bodyMissing' => app()->getLocale() !== 'th' && $story->isBodyMissingIn(app()->getLocale()),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Filament\Resources\Bookings\Tables\BookingsTable;
 use App\Models\Booking;
@@ -11,6 +12,8 @@ use Filament\Widgets\TableWidget;
 /** Who is coming in the next 7 days, so the garden can be prepared. */
 class UpcomingSchedule extends TableWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 5;
 
     protected int|string|array $columnSpan = 'full';

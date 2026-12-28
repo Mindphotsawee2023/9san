@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Courses;
 
 use App\Filament\Concerns\OwnerOnly;
+use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Courses\Pages\CreateCourse;
 use App\Filament\Resources\Courses\Pages\EditCourse;
 use App\Filament\Resources\Courses\Pages\ListCourses;
@@ -10,6 +11,7 @@ use App\Filament\Resources\Courses\RelationManagers\SessionsRelationManager;
 use App\Filament\Support\PaymentAccountFields;
 use App\Filament\Support\TranslatableFields;
 use App\Filament\Support\Uploads;
+use App\Models\AreaImage;
 use App\Models\Course;
 use App\Models\CourseDocument;
 use App\Models\CourseSample;
@@ -23,9 +25,12 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -78,23 +83,56 @@ class CourseResource extends Resource
                                 ->maxLength(120)
                                 ->unique(ignoreRecord: true)
                                 ->columnSpan(['sm' => 2]),
-                            TextInput::make('price')->label('ค่าเรียน (บาท)')->helperText('0 = เรียนฟรี')->numeric()->minValue(0)->default(0)->required()->live(onBlur: true),
                             TextInput::make('hours')->label('จำนวนชั่วโมง')->numeric()->minValue(0)->maxValue(999)->step(0.5)->default(0),
-                            TextInput::make('capacity')->label('ที่นั่งต่อรอบ (ค่าเริ่มต้น)')->numeric()->integer()->minValue(1)->maxValue(500)->default(10)->required(),
+                            TextInput::make('capacity')->label('ที่นั่งต่อรอบ (ค่าเริ่มต้น)')->numeric()->integer()->minValue(1)->maxValue(500)->default(10)->required()->live(onBlur: true),
                             Select::make('badge')->label('ป้ายบนการ์ด')->options(self::BADGES)->default('none')->selectablePlaceholder(false)->columnSpan(['sm' => 2]),
                             Toggle::make('is_published')
                                 ->label('แสดงบนหน้าเว็บ')
                                 ->helperText('ปิดไว้ระหว่างเตรียมข้อมูล')
                                 ->inline(false),
                         ]),
-                        FileUpload::make('image_path')
-                            ->label('รูปหน้าปก')
-                            ->image()
-                            ->acceptedFileTypes(Uploads::IMAGE_TYPES)
-                            ->disk('public')
-                            ->directory('courses')
-                            ->maxSize(4096)
-                            ->imageEditor(),
+                        self::priceSection(),
+                        // The cover, how it sits in the course card and page head, and a preview of both.
+                        Grid::make(['default' => 1, 'lg' => 2])->schema([
+                            Group::make([
+                                FileUpload::make('image_path')
+                                    ->label('รูปหน้าปก')
+                                    ->image()
+                                    ->acceptedFileTypes(Uploads::IMAGE_TYPES)
+                                    ->disk('public')
+                                    ->directory('courses')
+                                    ->maxSize(4096)
+                                    ->imageEditor()
+                                    ->live(),
+                                ToggleButtons::make('image_fit')
+                                    ->label('การแสดงรูป')
+                                    ->helperText('เต็มรูป: เห็นทั้งรูป ไม่ถูกตัด เหมาะกับโปสเตอร์ที่มีข้อความ')
+                                    ->options(AreaImage::FITS)
+                                    ->default('cover')
+                                    ->dehydrateStateUsing(fn ($state) => array_key_exists((string) $state, AreaImage::FITS) ? $state : 'cover')
+                                    ->inline()
+                                    ->live(),
+                                ToggleButtons::make('image_focus')
+                                    ->label('จุดที่ให้เห็น')
+                                    ->helperText('ส่วนของรูปที่จะไม่ถูกตัดออก')
+                                    ->options(AreaImage::FOCUSES)
+                                    ->default('c')
+                                    ->dehydrateStateUsing(fn ($state) => array_key_exists((string) $state, AreaImage::FOCUSES) ? $state : 'c')
+                                    ->columns(['default' => 3])
+                                    ->gridDirection('row') // rows of top / middle / bottom, as on the picture
+                                    ->live()
+                                    ->visible(fn (Get $get) => $get('image_fit') !== 'contain'),
+                            ]),
+                            ViewField::make('image_preview')
+                                ->label('ตัวอย่างบนหน้าเว็บ')
+                                ->view('filament.course-image-preview')
+                                ->viewData(fn (Get $get) => [
+                                    'url' => AreaResource::previewUrl($get('image_path')),
+                                    'whole' => $get('image_fit') === 'contain',
+                                    'position' => AreaImage::positionOf($get('image_focus')),
+                                ])
+                                ->dehydrated(false),
+                        ]),
                         TranslatableFields::make('description', 'คำอธิบายสั้น', textarea: true, required: false, maxLength: 1000),
                         TranslatableFields::make('audience', 'เหมาะสำหรับ', textarea: true, required: false, maxLength: 500),
                         TranslatableFields::make('outline', 'สิ่งที่จะได้เรียนรู้ (บรรทัดละ 1 ข้อ)', textarea: true, required: false, maxLength: 3000),
@@ -141,7 +179,7 @@ class CourseResource extends Resource
                         Section::make('บัญชีรับเงิน')
                             ->description('ผู้สมัครเลือกบัญชีที่โอนเองในหน้าสมัคร · คอร์สที่มีค่าเรียนจะรับสมัครได้เมื่อมีบัญชีที่เปิดใช้งานอย่างน้อย 1 บัญชี')
                             ->schema([
-                                PaymentAccountFields::picker(fn (Get $get) => (float) $get('price') > 0 && $get('is_published')),
+                                PaymentAccountFields::picker(fn (Get $get) => in_array($get('price_mode'), ['single', 'group', 'both'], true) && $get('is_published')),
                             ]),
                     ]),
 
@@ -218,6 +256,63 @@ class CourseResource extends Resource
             ]);
     }
 
+    /**
+     * Fees: free, single (per person), group (per group of group_size people) or both.
+     * Fields a mode does not use are hidden; Course::saving() clears what they held.
+     */
+    private static function priceSection(): Section
+    {
+        $uses = fn (string ...$modes) => fn (Get $get) => in_array($get('price_mode'), $modes, true);
+
+        return Section::make('ค่าเรียน')
+            ->description('ราคากลุ่มคือราคาสำหรับ 1 กลุ่ม ผู้สมัครแบบกลุ่มจะจองที่นั่งเท่าจำนวนท่านในกลุ่ม')
+            ->schema([
+                ToggleButtons::make('price_mode')
+                    ->label('รูปแบบราคา')
+                    ->options(Course::PRICE_MODES)
+                    ->default('free')
+                    ->required()
+                    ->inline()
+                    ->live(),
+                Grid::make(['default' => 1, 'sm' => 3])->schema([
+                    TextInput::make('price')
+                        ->label('ราคาเดี่ยว')
+                        ->suffix('บาท / ท่าน')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(1000000)
+                        ->required($uses('single', 'both'))
+                        ->visible($uses('single', 'both'))
+                        ->live(onBlur: true),
+                    TextInput::make('group_price')
+                        ->label('ราคากลุ่ม')
+                        ->suffix('บาท / กลุ่ม')
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(1000000)
+                        ->required($uses('group', 'both'))
+                        ->visible($uses('group', 'both'))
+                        ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $full = (float) $get('price') * (int) $get('group_size');
+                            if ($get('price_mode') === 'both' && $full > 0 && (float) $value > $full) {
+                                $fail('ราคากลุ่มต้องไม่เกินราคาเดี่ยว × จำนวนท่าน ('.money_text($full).' บาท)');
+                            }
+                        }),
+                    TextInput::make('group_size')
+                        ->label('จำนวนท่านต่อกลุ่ม')
+                        ->suffix('ท่าน')
+                        ->numeric()
+                        ->integer()
+                        ->minValue(2)
+                        ->maxValue(fn (Get $get) => max(2, (int) $get('capacity')))
+                        ->validationMessages(['max' => 'จำนวนท่านต่อกลุ่มต้องไม่เกินที่นั่งต่อรอบ'])
+                        ->required($uses('group', 'both'))
+                        ->visible($uses('group', 'both'))
+                        ->live(onBlur: true),
+                ]),
+            ]);
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -234,9 +329,15 @@ class CourseResource extends Resource
                     ->label('คอร์ส')
                     ->searchable()
                     ->wrap()
-                    ->description(fn (Course $record) => ($record->isFree() ? 'เรียนฟรี' : number_format((float) $record->price).' บาท')
+                    ->description(fn (Course $record) => $record->priceSummary()
                         .((float) $record->hours > 0 ? ' · '.(float) $record->hours.' ชม.' : '')),
                 TextColumn::make('upcoming_sessions_count')->label('รอบที่จะมาถึง')->alignCenter()->visibleFrom('md'),
+                TextColumn::make('view_count')
+                    ->label('เข้าดู / ถูกใจ / แชร์')
+                    ->formatStateUsing(fn (Course $record) => number_format($record->view_count).' / '.number_format($record->like_count).' / '.number_format($record->share_count))
+                    ->sortable()
+                    ->alignCenter()
+                    ->visibleFrom('lg'),
                 TextColumn::make('open_requests_count')
                     ->label('คำขอรอจัดการ')
                     ->alignCenter()

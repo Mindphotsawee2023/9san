@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\AppOrders\AppOrderResource;
 use App\Models\AppOrder;
 use Filament\Support\Icons\Heroicon;
@@ -11,6 +12,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** App sales on the dashboard; owner only, like the apps themselves. */
 class AppSalesStats extends StatsOverviewWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 6;
 
     protected ?string $heading = 'รายได้จากการขายแอป';

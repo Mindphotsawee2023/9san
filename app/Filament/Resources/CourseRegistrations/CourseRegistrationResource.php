@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CourseRegistrations;
 
 use App\Filament\Resources\CourseRegistrations\Pages\ListCourseRegistrations;
 use App\Filament\Resources\CourseRegistrations\Pages\ViewCourseRegistration;
+use App\Filament\Support\SlipCheckUi;
 use App\Filament\Support\SlipPreview;
 use App\Models\Course;
 use App\Models\CourseRegistration;
@@ -43,7 +44,7 @@ class CourseRegistrationResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['course', 'session']);
+        return parent::getEloquentQuery()->with(['course', 'session', 'latestSlipCheck']);
     }
 
     /** Unread sign-ups, so new ones are noticed from any page. */
@@ -91,7 +92,7 @@ class CourseRegistrationResource extends Resource
                     ->label('คอร์ส / รอบ')
                     ->description(fn (CourseRegistration $record) => $record->status === 'waitlist'
                         ? 'รอรอบเรียนใหม่'
-                        : RegistrationActions::sessionLabel($record->session))
+                        : RegistrationActions::sessionLabel($record->session).($record->isGroup() ? ' · กลุ่ม '.$record->seats.' ท่าน' : ''))
                     ->wrap()
                     ->visibleFrom('md'),
                 TextColumn::make('payment_status')
@@ -100,6 +101,7 @@ class CourseRegistrationResource extends Resource
                     ->formatStateUsing(fn ($state) => RegistrationActions::PAYMENT_LABELS[$state] ?? $state)
                     ->color(fn ($state) => RegistrationActions::paymentColor($state))
                     ->visibleFrom('lg'),
+                SlipCheckUi::column()->visibleFrom('lg'),
                 TextColumn::make('created_at')
                     ->label('ส่งเมื่อ')
                     ->sortable()
@@ -110,6 +112,7 @@ class CourseRegistrationResource extends Resource
                 SelectFilter::make('course_id')
                     ->label('คอร์ส')
                     ->options(fn () => Course::orderBy('sort_order')->get()->pluck('title', 'id')),
+                SlipCheckUi::filter(),
             ])
             ->recordActions([
                 RegistrationActions::confirm()->button()->size(Size::Small)->label('ยืนยัน'),
@@ -141,7 +144,13 @@ class CourseRegistrationResource extends Resource
                             ->state(fn (CourseRegistration $record) => $record->status === 'waitlist'
                                 ? 'แจ้งความสนใจ รอรอบเรียนใหม่'
                                 : RegistrationActions::sessionLabel($record->session)),
-                        TextEntry::make('seats')
+                        TextEntry::make('pricing')
+                            ->label('แบบการสมัคร')
+                            ->visible(fn (CourseRegistration $record) => $record->status !== 'waitlist')
+                            ->badge()
+                            ->color(fn (CourseRegistration $record) => $record->isGroup() ? 'info' : 'gray')
+                            ->state(fn (CourseRegistration $record) => $record->isGroup() ? 'กลุ่ม '.$record->seats.' ท่าน (จอง '.$record->seats.' ที่นั่ง)' : 'เดี่ยว (1 ที่นั่ง)'),
+                        TextEntry::make('seats_left')
                             ->label('ที่นั่งในรอบนี้')
                             ->visible(fn (CourseRegistration $record) => $record->session !== null)
                             ->state(fn (CourseRegistration $record) => 'ว่าง '.$record->session->seatsLeft().' จาก '.$record->session->capacity.' ที่'),
@@ -165,7 +174,8 @@ class CourseRegistrationResource extends Resource
                     ->columnSpan(['lg' => 2])
                     ->visible(fn (CourseRegistration $record) => $record->payment_required)
                     ->schema([
-                        TextEntry::make('amount')->label('ค่าเรียน')->formatStateUsing(fn ($state) => number_format((float) $state).' บาท'),
+                        TextEntry::make('amount')->label('ค่าเรียน')
+                            ->formatStateUsing(fn ($state, CourseRegistration $record) => money_text($state).' บาท'.($record->isGroup() ? ' / กลุ่ม '.$record->seats.' ท่าน' : '')),
                         TextEntry::make('payment_status')
                             ->label('สถานะการชำระ')
                             ->badge()
@@ -177,10 +187,12 @@ class CourseRegistrationResource extends Resource
                         TextEntry::make('payment_checked_at')
                             ->label('ตรวจโดย')
                             ->placeholder('—')
-                            ->formatStateUsing(fn ($state, CourseRegistration $record) => ($record->paymentChecker?->name ?? '—').' · '.$dateTime($state)),
+                            ->formatStateUsing(fn ($state, CourseRegistration $record) => SlipCheckUi::byWhom($record->paymentChecker, $state)),
                         TextEntry::make('public_name_consent')
                             ->label('แสดงชื่อในรายชื่อผู้เรียน')
                             ->formatStateUsing(fn ($state) => $state ? 'ยินยอม (แสดงชื่อย่อ)' : 'ไม่ยินยอม'),
+                        SlipCheckUi::entry()
+                            ->visible(fn (CourseRegistration $record) => filled($record->slip_path) && auth()->user()?->hasAbility('slips.verify')),
                         TextEntry::make('slip_path')
                             ->label('สลิป')
                             ->placeholder('ยังไม่ได้แนบ')
@@ -197,7 +209,7 @@ class CourseRegistrationResource extends Resource
                         TextEntry::make('confirmed_at')
                             ->label('ยืนยันโดย')
                             ->placeholder('—')
-                            ->formatStateUsing(fn ($state, CourseRegistration $record) => ($record->confirmer?->name ?? '—').' · '.$dateTime($state)),
+                            ->formatStateUsing(fn ($state, CourseRegistration $record) => SlipCheckUi::byWhom($record->confirmer, $state)),
                         TextEntry::make('completed_at')->label('เรียนจบ')->placeholder('—')->formatStateUsing($dateTime),
                     ]),
             ]);

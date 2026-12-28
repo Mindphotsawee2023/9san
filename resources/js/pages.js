@@ -238,6 +238,37 @@ export function initMenuScroll() {
     });
 }
 
+// Course sign-up, single or group: the amount to transfer follows the choice, and sessions
+// with fewer seats left than the group are switched off (a checked one is let go). The
+// server takes the amount and seats from the course; this only shows them.
+export function initCoursePricing() {
+    const box = document.querySelector('[data-pricing]');
+    const form = box?.closest('form');
+    if (!form) return;
+    const amount = form.querySelector('[data-pay-amount]');
+    const note = box.querySelector('[data-pricing-note]');
+    const sessions = [...form.querySelectorAll('input[name="course_session_id"][data-left]')];
+    // Sessions the page already switched off stay off.
+    sessions.forEach((input) => { input.dataset.baseDisabled = input.disabled ? '1' : ''; });
+
+    const update = () => {
+        const choice = box.querySelector('input[name="pricing"]:checked');
+        if (!choice) return;
+        if (amount) amount.textContent = choice.dataset.amountText;
+        const need = Number(choice.dataset.seats) || 1;
+        let blocked = false;
+        sessions.forEach((input) => {
+            const short = Number(input.dataset.left) < need;
+            input.disabled = input.dataset.baseDisabled === '1' || short;
+            if (short && input.dataset.baseDisabled !== '1') blocked = true;
+            if (input.disabled) input.checked = false;
+        });
+        if (note) note.hidden = !blocked;
+    };
+    box.addEventListener('change', update);
+    update();
+}
+
 // Payment account picker (partials/payment-accounts): the customer picks a bank, then one of
 // its accounts. Only the chosen bank's accounts are listed, so a radio of another bank is
 // never left checked. On the booking page reserve.js hides cards by area and then sends
@@ -401,7 +432,7 @@ export function initWelcomeJump() {
 // Copy buttons. navigator.clipboard exists only on secure pages (https or localhost), so a
 // plain-http page falls back to a hidden textarea and execCommand('copy'). If both fail,
 // the number next to the button is selected and the button asks to copy by hand.
-async function copyText(text) {
+export async function copyText(text) {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
         try {
             await navigator.clipboard.writeText(text);

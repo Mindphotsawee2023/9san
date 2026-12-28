@@ -8,6 +8,8 @@
 .mo-display-btn:focus-visible{outline:3px solid var(--primary-500);outline-offset:2px}
 .dark .mo-display-btn{color:var(--gray-100);background:var(--gray-900);border-color:var(--gray-600)}
 .mo-display-aa{font-size:1.1rem;line-height:1}
+/* Service works: past three works the list scrolls inside its box. */
+.mo-works .fi-fo-repeater-items:has(> .fi-fo-repeater-item:nth-child(4)){max-height:42rem;overflow-y:auto;overscroll-behavior:contain;padding-inline-end:.4rem;border-radius:.75rem}
 .mo-display-label{display:none}
 @media (min-width:640px){.mo-display-label{display:inline}}
 

@@ -12,6 +12,6 @@ class ListShowcaseApps extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('เพิ่มแอปใหม่')];
+        return [CreateAction::make()->label('เพิ่มบริการใหม่')];
     }
 }

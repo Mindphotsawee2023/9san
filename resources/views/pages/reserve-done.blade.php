@@ -1,5 +1,7 @@
 @extends('layouts.site', ['title' => __('ส่งคำขอจองแล้ว')])
 
+@php $paidAndConfirmed = $booking->payment_status === 'verified' && $booking->status === 'confirmed'; @endphp
+
 @section('content')
     <section class="section">
         <div class="container-site done-wrap">
@@ -7,8 +9,13 @@
                 <span class="done-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
                 </span>
-                <h1>{{ __('ส่งคำขอจองเรียบร้อยแล้ว') }}</h1>
-                <p>{{ __('เจ้าของสวนจะติดต่อกลับเพื่อยืนยันการจอง กรุณาเก็บรหัสการจองไว้') }}</p>
+                @if ($paidAndConfirmed)
+                    <h1>{{ __('จองสำเร็จ ชำระเงินเรียบร้อยแล้ว') }}</h1>
+                    <p>{{ __('ระบบตรวจสลิปและยืนยันการจองให้แล้ว กรุณาเก็บรหัสการจองไว้') }}</p>
+                @else
+                    <h1>{{ __('ส่งคำขอจองเรียบร้อยแล้ว') }}</h1>
+                    <p>{{ __('เจ้าของสวนจะติดต่อกลับเพื่อยืนยันการจอง กรุณาเก็บรหัสการจองไว้') }}</p>
+                @endif
 
                 <div class="done-code">
                     <small>{{ __('รหัสการจอง') }}</small>
@@ -24,7 +31,10 @@
                     @if (filled($booking->payment_account_label))
                         <div><dt>{{ __('โอนเข้าบัญชี') }}</dt><dd>{{ $booking->payment_account_label }}</dd></div>
                     @endif
-                    <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="pending">{{ __('รอเจ้าของสวนยืนยัน') }}</span></dd></div>
+                    @if ((float) $booking->amount > 0 && filled($booking->slip_path))
+                        <div><dt>{{ __('การชำระเงิน') }}</dt><dd><span class="status-chip" data-state="{{ $booking->payment_status === 'verified' ? 'open' : 'pending' }}">{{ $booking->paymentLabel() }}</span></dd></div>
+                    @endif
+                    <div><dt>{{ __('สถานะ') }}</dt><dd><span class="status-chip" data-state="{{ $booking->statusState() }}">{{ $booking->statusLabel() }}</span></dd></div>
                 </dl>
 
                 @include('partials.keep-code', ['ticket' => \App\Support\Ticket::fromBooking($booking), 'phone' => $booking->phone])

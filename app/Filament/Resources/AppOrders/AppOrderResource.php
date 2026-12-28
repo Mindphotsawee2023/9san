@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AppOrders;
 use App\Filament\Concerns\OwnerOnly;
 use App\Filament\Resources\AppOrders\Pages\ListAppOrders;
 use App\Filament\Resources\AppOrders\Pages\ViewAppOrder;
+use App\Filament\Support\SlipCheckUi;
 use App\Filament\Support\SlipPreview;
 use App\Models\AppOrder;
 use App\Models\ShowcaseApp;
@@ -46,7 +47,7 @@ class AppOrderResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['app', 'checker']);
+        return parent::getEloquentQuery()->with(['app', 'checker', 'latestSlipCheck']);
     }
 
     public static function getNavigationBadge(): ?string
@@ -88,6 +89,7 @@ class AppOrderResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn ($state) => AppOrder::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => AppOrderActions::statusColor($state)),
+                SlipCheckUi::column()->visibleFrom('md'),
                 TextColumn::make('app_title')
                     ->label('แอป')
                     ->state(fn (AppOrder $record) => $record->app?->title ?? $record->app_title)
@@ -111,6 +113,7 @@ class AppOrderResource extends Resource
                 SelectFilter::make('showcase_app_id')
                     ->label('แอป')
                     ->options(fn () => ShowcaseApp::orderBy('sort_order')->get()->pluck('title', 'id')),
+                SlipCheckUi::filter(),
             ])
             ->recordActions([
                 AppOrderActions::markPaid()->button()->size(Size::Small)->label('ชำระแล้ว'),
@@ -145,6 +148,7 @@ class AppOrderResource extends Resource
                             ->label('เหตุผลที่ยกเลิก')
                             ->placeholder('—')
                             ->visible(fn (AppOrder $record) => $record->status === 'cancelled'),
+                        SlipCheckUi::entry()->visible(fn (AppOrder $record) => filled($record->slip_path)),
                         TextEntry::make('slip_path')
                             ->label('สลิป')
                             ->placeholder('ไม่มีไฟล์')
@@ -178,7 +182,7 @@ class AppOrderResource extends Resource
                         TextEntry::make('paid_at')
                             ->label('ยืนยันชำระโดย')
                             ->placeholder('—')
-                            ->formatStateUsing(fn ($state, AppOrder $record) => ($record->checker?->name ?? '—').' · '.$dateTime($state)),
+                            ->formatStateUsing(fn ($state, AppOrder $record) => SlipCheckUi::byWhom($record->checker, $state)),
                         TextEntry::make('cancelled_at')
                             ->label('ยกเลิกโดย')
                             ->placeholder('—')

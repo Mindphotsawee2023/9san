@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSlipChecks;
 use App\Models\Concerns\KeepsPhoneDigits;
 use App\Models\Concerns\RecordsPaymentAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class CourseRegistration extends Model
 {
+    use HasSlipChecks;
     use KeepsPhoneDigits;
     use RecordsPaymentAccount;
 
@@ -22,12 +24,38 @@ class CourseRegistration extends Model
 
     public const PAYMENT_STATUSES = ['not_required', 'pending', 'verified', 'rejected'];
 
+    /** single = one person; group = one group at the course's group price (seats = its people). */
+    public const PRICINGS = ['single', 'group'];
+
     protected $guarded = ['id'];
+
+    protected $attributes = ['pricing' => 'single', 'seats' => 1];
+
+    /**
+     * Seats held (statuses that hold one), never null; constrain it with whereColumn
+     * to put it in a select as a subquery.
+     */
+    public static function seatsHeldQuery(): Builder
+    {
+        return static::query()->selectRaw('coalesce(sum(seats), 0)')->whereIn('status', self::HOLDING_STATUSES);
+    }
+
+    public function isGroup(): bool
+    {
+        return $this->pricing === 'group';
+    }
+
+    /** "เดี่ยว" or "กลุ่ม 4 ท่าน". */
+    public function pricingLabel(): string
+    {
+        return $this->isGroup() ? __('กลุ่ม :count ท่าน', ['count' => $this->seats]) : __('เดี่ยว');
+    }
 
     protected function casts(): array
     {
         return [
             'amount' => 'decimal:2',
+            'seats' => 'integer',
             'payment_required' => 'boolean',
             'public_name_consent' => 'boolean',
             'payment_checked_at' => 'datetime',
@@ -92,14 +120,30 @@ class CourseRegistration extends Model
             && $this->status !== 'cancelled';
     }
 
-    public function confirm(User $by): void
+    /** $by is null when the system did it (a slip that passed SlipOK). */
+    public function confirm(?User $by): void
     {
-        $this->update(['status' => 'confirmed', 'confirmed_by' => $by->id, 'confirmed_at' => now()]);
+        $this->update(['status' => 'confirmed', 'confirmed_by' => $by?->id, 'confirmed_at' => now()]);
     }
 
-    public function verifyPayment(User $by): void
+    public function verifyPayment(?User $by): void
     {
-        $this->update(['payment_status' => 'verified', 'payment_checked_by' => $by->id, 'payment_checked_at' => now()]);
+        $this->update(['payment_status' => 'verified', 'payment_checked_by' => $by?->id, 'payment_checked_at' => now()]);
+    }
+
+    /** Waiting for a check; a slip an admin already rejected is left to the admin. */
+    public function slipNeedsCheck(): bool
+    {
+        return $this->payment_required && filled($this->slip_path)
+            && $this->payment_status === 'pending' && $this->status !== 'cancelled';
+    }
+
+    public function markPaidBySlip(): void
+    {
+        $this->verifyPayment(null);
+        if ($this->canBeConfirmed()) {
+            $this->confirm(null);
+        }
     }
 
     /** The slip does not match; the learner sees "please contact the organiser". */
@@ -131,23 +175,36 @@ class CourseRegistration extends Model
     }
 
     /**
-     * Give someone who registered interest a seat in a session. The seat count is
-     * checked under a lock, as on the public sign-up form.
+     * Give someone who registered interest a seat in a session, at the course's usual
+     * price (single when offered, else one group). The seats are checked under a lock,
+     * as on the public sign-up form.
      */
     public function placeInSession(CourseSession $session): bool
     {
         return DB::transaction(function () use ($session) {
             $locked = CourseSession::whereKey($session->id)->lockForUpdate()->first();
-            if (! $locked || $locked->seatsLeft() < 1) {
+            // Only a session of the course this person asked about.
+            if (! $locked || ($this->course_id && $locked->course_id !== $this->course_id)) {
+                return false;
+            }
+            $course = $locked->course;
+            $offer = $course?->offer($course->defaultPricing());
+            // Only someone waiting: a sign-up already in a session keeps its seat and price.
+            if ($this->status !== 'waitlist') {
+                return false;
+            }
+            if (! $offer || $locked->seatsLeft() < $offer['seats']) {
                 return false;
             }
 
-            $paid = ! $locked->course->isFree();
+            $paid = $offer['amount'] > 0;
             $this->update([
                 'course_session_id' => $locked->id,
                 'course_id' => $locked->course_id,
                 'status' => 'pending',
-                'amount' => $paid ? $locked->course->price : 0,
+                'pricing' => $offer['pricing'],
+                'seats' => $offer['seats'],
+                'amount' => $offer['amount'],
                 'payment_required' => $paid,
                 'payment_status' => $paid ? 'pending' : 'not_required',
             ]);

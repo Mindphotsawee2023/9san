@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Feedback\Pages;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Filament\Resources\Feedback\FeedbackResource;
 use App\Models\Feedback;
 use Filament\Resources\Pages\ListRecords;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListFeedback extends ListRecords
 {
+    use RefreshesLive;
+
     protected static string $resource = FeedbackResource::class;
 
     public function getTabs(): array

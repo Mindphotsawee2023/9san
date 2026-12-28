@@ -24,24 +24,29 @@
                     @foreach ($courses as $course)
                         @php $next = $course->sessions->first(); @endphp
                         <article class="course-card">
-                            <a class="course-card-media" href="{{ route('courses.show', $course) }}" tabindex="-1" aria-hidden="true">
+                            <a @class(['course-card-media', 'is-whole' => $course->image_path && $course->isImageWhole()]) href="{{ route('courses.show', $course) }}" tabindex="-1" aria-hidden="true">
                                 @if ($course->image_path)
-                                    <img src="{{ media_url($course->image_path) }}" alt="" loading="lazy">
+                                    @include('pages.courses.partials.cover', ['course' => $course, 'alt' => ''])
                                 @endif
                                 @include('partials.course-badge', ['course' => $course])
                             </a>
                             <div class="course-card-body">
-                                <h3><a href="{{ route('courses.show', $course) }}">{{ $course->title }}</a></h3>
+                                <h3 class="card-title" title="{{ $course->title }}"><a href="{{ route('courses.show', $course) }}">{{ $course->title }}</a></h3>
                                 @if (filled($course->audience))
                                     <p class="muted">{{ __('เหมาะสำหรับ') }}: {{ $course->audience }}</p>
                                 @endif
                                 <ul class="course-meta">
                                     <li>{{ __(':hours ชั่วโมง', ['hours' => rtrim(rtrim(number_format((float) $course->hours, 1), '0'), '.')]) }}</li>
                                     @if ($course->capacity)
-                                        <li>{{ __('กลุ่มละ :count ท่าน', ['count' => $course->capacity]) }}</li>
+                                        <li>{{ __('รับ :count ท่าน/รอบ', ['count' => $course->capacity]) }}</li>
                                     @endif
-                                    <li><strong>{{ $course->isFree() ? __('เรียนฟรี') : number_format($course->price).' '.__('บาท') }}</strong></li>
+                                    @if ($course->isFree())
+                                        <li><strong>{{ __('เรียนฟรี') }}</strong></li>
+                                    @endif
                                 </ul>
+                                @unless ($course->isFree())
+                                    @include('pages.courses.partials.price', ['course' => $course])
+                                @endunless
                                 <p class="course-next">
                                     @if ($next)
                                         <span>{{ __('รอบถัดไป') }}: <strong>{{ display_date($next->date, 'D j M', false) }}</strong> {{ $next->timeRange() }}</span>
@@ -50,7 +55,19 @@
                                         {{ __('ยังไม่ประกาศรอบเรียน') }}
                                     @endif
                                 </p>
-                                <a class="btn btn-primary" href="{{ route('courses.show', $course) }}">{{ __('ดูรายละเอียดและสมัคร') }}</a>
+                                {{-- Pinned to the bottom of the card, so every card in a row lines up. --}}
+                                <div class="card-foot">
+                                    <p class="card-stats">
+                                        <span>@include('partials.stat-icon', ['name' => 'eye'])<b>{{ number_format($course->view_count) }}</b> {{ __('ผู้เข้าดู') }}</span>
+                                        <span>@include('partials.stat-icon', ['name' => 'heart'])<b>{{ number_format($course->like_count) }}</b> {{ __('ถูกใจ') }}</span>
+                                        <span>@include('partials.stat-icon', ['name' => 'share'])<b data-card-share>{{ number_format($course->share_count) }}</b> {{ __('แชร์') }}</span>
+                                        <span>@include('partials.stat-icon', ['name' => 'user'])<b>{{ number_format((int) $course->registrants_count) }}</b> {{ __('ผู้สมัคร') }}</span>
+                                    </p>
+                                    <div class="card-actions">
+                                        <a class="btn btn-primary" href="{{ route('courses.show', $course) }}">{{ __('ดูรายละเอียดและสมัคร') }}</a>
+                                        @include('partials.card-copy', ['type' => 'course', 'model' => $course])
+                                    </div>
+                                </div>
                             </div>
                         </article>
                     @endforeach

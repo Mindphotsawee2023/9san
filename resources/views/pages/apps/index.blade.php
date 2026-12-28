@@ -1,23 +1,37 @@
-@extends('layouts.site', ['title' => __('แอปของเรา')])
+@extends('layouts.site', ['title' => $current ? $current->name.' | '.__('บริการของเรา') : __('บริการของเรา')])
 
 @section('content')
     <section class="page-hero">
         <div class="container-site page-hero-inner">
-            <span class="kicker" lang="en">OUR APPS</span>
-            <h1>{{ __('แอปของเรา') }}</h1>
-            <p>{{ __('โปรแกรมที่เราพัฒนาขึ้น พร้อมตัวอย่างผลลัพธ์ ขอบเขตของงาน และคู่มือการใช้งาน') }}</p>
+            <span class="kicker" lang="en">OUR SERVICES</span>
+            <h1>{{ __('บริการของเรา') }}</h1>
+            <p>{{ __('เทมเพลตเว็บ แอป และโปรแกรมที่เราพัฒนาขึ้น พร้อมตัวอย่างผลงาน ขอบเขตของงาน และคู่มือการใช้งาน') }}</p>
         </div>
     </section>
 
     <section class="section" aria-labelledby="apps-title">
         <div class="container-site">
-            <h2 id="apps-title" class="sr-only">{{ __('รายการแอป') }}</h2>
+            <h2 id="apps-title" class="sr-only">{{ __('รายการบริการ') }}</h2>
+
+            @if ($categories->isNotEmpty())
+                {{-- Plain links: each category has its own address, so it can be shared. --}}
+                <nav class="svc-filter" aria-label="{{ __('กรองตามหมวดหมู่') }}">
+                    <a @class(['svc-chip', 'is-on' => ! $current]) href="{{ route('apps') }}" @if (! $current) aria-current="page" @endif>
+                        {{ __('ทั้งหมด') }} <small>{{ number_format($total) }}</small>
+                    </a>
+                    @foreach ($categories as $category)
+                        <a @class(['svc-chip', 'is-on' => $current?->is($category)]) href="{{ route('apps', ['category' => $category->slug]) }}" @if ($current?->is($category)) aria-current="page" @endif>
+                            {{ $category->name }} <small>{{ number_format($category->items_count) }}</small>
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
 
             @if ($apps->isEmpty())
                 <div class="empty-card story-empty">
                     <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                    <p>{{ __('ยังไม่มีแอปที่เปิดให้ชม') }}</p>
-                    <small>{{ __('เมื่อเพิ่มแอปแล้ว จะปรากฏที่นี่') }}</small>
+                    <p>{{ __('ยังไม่มีบริการที่เปิดให้ชม') }}</p>
+                    <small>{{ __('เมื่อเพิ่มบริการแล้ว จะปรากฏที่นี่') }}</small>
                 </div>
             @else
                 <div class="story-grid app-grid">
@@ -27,10 +41,17 @@
                                 @if ($app->cover())
                                     <img src="{{ media_url($app->cover()) }}" alt="" loading="lazy">
                                 @else
-                                    <span class="story-art" lang="en">OUR APPS</span>
+                                    <span class="story-art" lang="en">OUR SERVICES</span>
                                 @endif
                             </a>
                             <div class="story-card-body">
+                                @if ($app->categories->isNotEmpty())
+                                    <ul class="svc-cats" aria-label="{{ __('หมวดหมู่') }}">
+                                        @foreach ($app->categories as $category)
+                                            <li>{{ $category->name }}</li>
+                                        @endforeach
+                                    </ul>
+                                @endif
                                 <time class="story-date" datetime="{{ $app->updated_at->toDateString() }}">{{ __('ปรับปรุงล่าสุด') }} {{ display_date($app->updated_at, 'j M') }}</time>
                                 <h3><a href="{{ route('apps.show', $app) }}">{{ $app->title }}</a></h3>
                                 @if (filled($app->summary))

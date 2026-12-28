@@ -52,7 +52,7 @@ final class Ticket
             'time_text' => $session?->timeRange() ?? '',
             'start' => $session?->start_time ? self::iso($session->date, $session->start_time) : null,
             'end' => $session?->end_time ? self::iso($session->date, $session->end_time) : null,
-            'guests' => null,
+            'guests' => $registration->isGroup() ? $registration->seats : null,
             'amount' => (float) $registration->amount,
             'status' => $registration->status,
             'status_label' => $registration->statusLabel(),

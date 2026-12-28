@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Models\Booking;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -10,6 +11,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Money figures; only the owner sees them (staff do not handle revenue). */
 class RevenueStats extends StatsOverviewWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 2;
 
     protected ?string $heading = 'รายได้จากการจองพื้นที่';

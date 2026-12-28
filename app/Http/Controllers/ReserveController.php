@@ -9,6 +9,8 @@ use App\Models\Service;
 use App\Models\Setting;
 use App\Models\TimeSlot;
 use App\Services\BookingAvailability;
+use App\Services\SlipVerifier;
+use App\Support\AdminAlerts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -141,6 +143,10 @@ class ReserveController extends Controller
             }
             throw $e;
         }
+
+        // SlipOK: a slip that passes marks the booking paid and confirmed. Never blocks.
+        app(SlipVerifier::class)->verify($booking);
+        AdminAlerts::newBooking($booking);
 
         return redirect()->route('reserve.done')->with('booking_id', $booking->id);
     }

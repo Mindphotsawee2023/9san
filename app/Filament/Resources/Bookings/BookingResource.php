@@ -43,7 +43,7 @@ class BookingResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['area', 'timeSlot']);
+        return parent::getEloquentQuery()->with(['area', 'timeSlot', 'latestSlipCheck']);
     }
 
     /** Pending upcoming bookings, shown as a badge on the menu. */

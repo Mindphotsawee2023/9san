@@ -121,6 +121,11 @@ class StoryResource extends Resource
                     ->placeholder('ไม่ระบุ')
                     ->sortable()
                     ->visibleFrom('sm'),
+                TextColumn::make('view_count')
+                    ->label('ผู้อ่าน / ถูกใจ / แชร์')
+                    ->formatStateUsing(fn (Story $record) => number_format($record->view_count).' / '.number_format($record->like_count).' / '.number_format($record->share_count))
+                    ->sortable()
+                    ->visibleFrom('md'),
                 TextColumn::make('status')
                     ->label('สถานะ')
                     ->badge()

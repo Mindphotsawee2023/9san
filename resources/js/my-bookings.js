@@ -212,7 +212,7 @@ export function initKeepCode() {
 
 // ---------------------------------------------------------------- check my booking
 
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 15_000;
 const TYPE_DELAY_MS = 400;
 
 /** Same rules as App\Support\BookingSearch::detect(). */
@@ -276,6 +276,7 @@ export function initLookup() {
     const badge = root.querySelector('[data-lookup-type]');
     const results = root.querySelector('[data-lookup-results]');
     const savedBox = root.querySelector('[data-lookup-saved]');
+    const announcer = root.querySelector('[data-lookup-announce]');
 
     let mode = input.value.trim() ? 'search' : 'idle'; // what the results show: search | saved | idle
     let shownQuery = input.value.trim();
@@ -299,16 +300,51 @@ export function initLookup() {
         lastHtml = '';
     }
 
-    /** Swap in new cards, keeping the slider where it was on a quiet refresh. */
+    /** Each card's status and current step, by booking code (a slip check moves the step, not always the status). */
+    function statuses() {
+        const map = new Map();
+        results.querySelectorAll('[data-track-card]').forEach((card) => {
+            const status = card.querySelector('.status-chip')?.textContent.trim() ?? '';
+            const step = card.querySelector('[aria-current="step"] b')?.textContent.trim() ?? '';
+            map.set(card.dataset.code, { status, step });
+        });
+        return map;
+    }
+
+    /**
+     * Swap in new cards, keeping the slider where it was on a quiet refresh.
+     * On a quiet refresh, cards whose status changed are highlighted and named
+     * once for screen readers, instead of the whole list being read out again.
+     */
     function show(html, quiet) {
         if (quiet && html === lastHtml) return;
         const list = results.querySelector('[data-track-list]');
         const keep = quiet && list ? { left: list.scrollLeft, top: list.scrollTop } : null;
+        const before = quiet ? statuses() : null;
+        if (quiet) results.setAttribute('aria-live', 'off');
         results.innerHTML = html;
         lastHtml = html;
         if (mode === 'saved') addRemoveButtons();
         if (keep) results.querySelector('[data-track-list]')?.scrollTo(keep);
         initSlider(results);
+        if (quiet) {
+            markChanged(before);
+            requestAnimationFrame(() => results.setAttribute('aria-live', 'polite'));
+        }
+    }
+
+    function markChanged(before) {
+        const messages = [];
+        statuses().forEach((now, code) => {
+            const was = before.get(code);
+            if (!was || (was.status === now.status && was.step === now.step)) return;
+            results.querySelector(`[data-track-card][data-code="${CSS.escape(code)}"]`)?.classList.add('is-updated');
+            messages.push(t.textUpdated.replace(':code', code).replace(':status', was.status !== now.status ? now.status : now.step));
+        });
+        if (messages.length && announcer) {
+            announcer.textContent = '';
+            requestAnimationFrame(() => { announcer.textContent = messages.join(' · '); });
+        }
     }
 
     async function load(url, options, quiet) {
@@ -397,7 +433,7 @@ export function initLookup() {
         loadSaved();
     });
 
-    // Statuses move on while the page is open: refresh quietly once a minute, only while it is seen.
+    // Statuses move on while the page is open: refresh quietly every 15 seconds, only while it is seen.
     const refresh = () => {
         if (document.visibilityState !== 'visible' || Date.now() - lastLoad < REFRESH_MS - 1000) return;
         if (mode === 'search' && shownQuery) search(shownQuery, true);

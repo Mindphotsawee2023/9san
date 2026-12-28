@@ -18,6 +18,11 @@ class CourseDocument extends Model
 
     public array $translatable = ['title'];
 
+    protected function casts(): array
+    {
+        return ['view_count' => 'integer', 'download_count' => 'integer'];
+    }
+
     protected static function booted(): void
     {
         // The owner removed this row or replaced its file: drop the stored file, unless another row still uses it.

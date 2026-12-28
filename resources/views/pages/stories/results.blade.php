@@ -27,9 +27,20 @@
                     @if ($story->publish_date)
                         <time class="story-date" datetime="{{ $story->publish_date->toDateString() }}">{{ display_date($story->publish_date, 'j F') }}</time>
                     @endif
-                    <h3><a href="{{ route('stories.show', $story) }}">{{ $story->title }}</a></h3>
+                    <h3 class="card-title" title="{{ $story->title }}"><a href="{{ route('stories.show', $story) }}">{{ $story->title }}</a></h3>
                     <p>{{ $story->excerpt() }}</p>
-                    <a class="story-more" href="{{ route('stories.show', $story) }}">{{ __('อ่านเรื่องนี้') }} →</a>
+                    {{-- Pinned to the bottom of the card, so every card in a row lines up. --}}
+                    <div class="card-foot">
+                        <a class="story-more" href="{{ route('stories.show', $story) }}">{{ __('อ่านเรื่องนี้') }} →</a>
+                        <div class="card-stats-line">
+                            <p class="card-stats">
+                                <span>@include('partials.stat-icon', ['name' => 'eye'])<b>{{ number_format($story->view_count) }}</b> {{ __('ผู้อ่าน') }}</span>
+                                <span>@include('partials.stat-icon', ['name' => 'heart'])<b>{{ number_format($story->like_count) }}</b> {{ __('ถูกใจ') }}</span>
+                                <span>@include('partials.stat-icon', ['name' => 'share'])<b data-card-share>{{ number_format($story->share_count) }}</b> {{ __('แชร์') }}</span>
+                            </p>
+                            @include('partials.card-copy', ['type' => 'story', 'model' => $story])
+                        </div>
+                    </div>
                 </div>
             </article>
         @endforeach

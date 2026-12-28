@@ -1,11 +1,18 @@
-@extends('layouts.site', ['title' => $app->title.' | '.__('แอปของเรา')])
+@extends('layouts.site', ['title' => $app->title.' | '.__('บริการของเรา')])
 
 @section('content')
     <article class="story-reader app-reader">
         <header class="story-reader-head">
             <div class="container-site story-narrow app-layout-head">
-                <a class="hero-link" href="{{ route('apps') }}">← {{ __('แอปทั้งหมด') }}</a>
+                <a class="hero-link" href="{{ route('apps') }}">← {{ __('บริการทั้งหมด') }}</a>
                 <h1>{{ $app->title }}</h1>
+                @if ($app->categories->isNotEmpty())
+                    <ul class="svc-cats svc-cats-head" aria-label="{{ __('หมวดหมู่') }}">
+                        @foreach ($app->categories as $category)
+                            <li><a href="{{ route('apps', ['category' => $category->slug]) }}">{{ $category->name }}</a></li>
+                        @endforeach
+                    </ul>
+                @endif
                 @if (filled($app->summary))
                     <p class="story-lead">{{ $app->summary }}</p>
                 @endif
@@ -179,13 +186,54 @@
 
             @if ($others->isNotEmpty())
                 <nav class="app-section app-others" aria-labelledby="app-others-title">
-                    <h2 id="app-others-title">{{ __('แอปอื่น ๆ') }}</h2>
+                    <h2 id="app-others-title">{{ __('บริการอื่น ๆ') }}</h2>
                     <ul>
                         @foreach ($others as $other)
                             <li><a href="{{ route('apps.show', $other) }}">{{ $other->title }}</a></li>
                         @endforeach
                     </ul>
                 </nav>
+            @endif
+            @php($works = $app->workList())
+            @if ($works)
+                {{-- Last on the page. More than three works scroll inside the box (resources/js/engage.js). --}}
+                @php($worksScroll = count($works) > 3)
+                <section class="app-section app-works" aria-labelledby="app-works-title" data-works>
+                    <h2 id="app-works-title">{{ __('ผลงานที่ทำ') }} <span class="app-works-count">({{ __(':count ผลงาน', ['count' => number_format(count($works))]) }})</span></h2>
+                    <div @class(['works-box', 'is-scroll' => $worksScroll]) data-works-box
+                         @if ($worksScroll) tabindex="0" role="region" aria-labelledby="app-works-title" @endif>
+                        <ul class="works-list">
+                            @foreach ($works as $work)
+                                <li class="work">
+                                    <a class="work-cover" href="{{ $work['url'] }}" target="_blank" rel="noopener noreferrer nofollow" tabindex="-1" aria-hidden="true">
+                                        @if ($work['cover'])
+                                            <img src="{{ media_url($work['cover']) }}" alt="" loading="lazy" decoding="async">
+                                        @else
+                                            <span class="work-initial" data-tint="{{ $work['tint'] }}">{{ $work['initial'] }}</span>
+                                        @endif
+                                    </a>
+                                    <span class="work-text">
+                                        <h3>{{ $work['title'] }}</h3>
+                                        <small>{{ $work['host'] }}</small>
+                                    </span>
+                                    <a class="btn btn-outline work-open" href="{{ $work['url'] }}" target="_blank" rel="noopener noreferrer nofollow">
+                                        {{ __('เปิดดูผลงาน') }} <span aria-hidden="true">↗</span><span class="sr-only">{{ $work['title'] }} ({{ __('เปิดในแท็บใหม่') }})</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @if ($worksScroll)
+                        <div class="works-nav" data-works-nav hidden
+                             data-text-range="{{ __('ผลงานที่ :from–:to จาก :total') }}">
+                            <span data-works-range aria-live="polite">{{ __('ผลงานที่ :from–:to จาก :total', ['from' => 1, 'to' => 3, 'total' => count($works)]) }}</span>
+                            <span class="works-nav-buttons">
+                                <button type="button" data-works-prev aria-label="{{ __('ผลงานก่อนหน้า') }}" disabled>▲</button>
+                                <button type="button" data-works-next aria-label="{{ __('ผลงานถัดไป') }}">▼</button>
+                            </span>
+                        </div>
+                    @endif
+                </section>
             @endif
             </div>
         </div>

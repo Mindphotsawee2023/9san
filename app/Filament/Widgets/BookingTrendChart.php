@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Concerns\RefreshesLive;
 use App\Models\Booking;
 use App\Models\PageVisit;
 use Filament\Widgets\ChartWidget;
@@ -10,6 +11,8 @@ use Illuminate\Support\Collection;
 /** New booking requests and website visitors per day. */
 class BookingTrendChart extends ChartWidget
 {
+    use RefreshesLive;
+
     protected static ?int $sort = 3;
 
     protected int|string|array $columnSpan = 'full';

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\LegacyMedia;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Spatie\Translatable\HasTranslations;
 
@@ -21,7 +22,15 @@ class Story extends Model
         return [
             'publish_date' => 'date',
             'is_published' => 'boolean',
+            'view_count' => 'integer',
+            'share_count' => 'integer',
+            'like_count' => 'integer',
         ];
+    }
+
+    public function likes(): HasMany
+    {
+        return $this->hasMany(StoryLike::class);
     }
 
     protected static function booted(): void

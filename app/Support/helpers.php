@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Carbon;
+
 if (! function_exists('localized')) {
     /**
      * Pick the current-language text from a {th, en, zh} array stored in settings.
@@ -27,9 +29,9 @@ if (! function_exists('display_date')) {
      * A date in the current language; Thai uses the Buddhist year (2569).
      * $format uses Carbon translatedFormat letters, without the year.
      */
-    function display_date(\DateTimeInterface $date, string $format = 'l j F', bool $withYear = true): string
+    function display_date(DateTimeInterface $date, string $format = 'l j F', bool $withYear = true): string
     {
-        $date = \Illuminate\Support\Carbon::instance($date);
+        $date = Carbon::instance($date);
         $text = $date->translatedFormat($format);
         if (! $withYear) {
             return $text;
@@ -63,6 +65,16 @@ if (! function_exists('short_name')) {
         $first = array_shift($parts);
 
         return $parts ? $first.' '.mb_substr($parts[0], 0, 1).'.' : $first;
+    }
+}
+
+if (! function_exists('money_text')) {
+    /** "1,250" or "119.50": baht with satang only when there are some. */
+    function money_text(float|int|string|null $amount): string
+    {
+        $amount = round((float) $amount, 2);
+
+        return number_format($amount, fmod($amount, 1.0) == 0.0 ? 0 : 2);
     }
 }
 

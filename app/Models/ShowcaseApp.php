@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Models\Concerns\HasPaymentAccounts;
 use App\Support\LegacyMedia;
 use App\Support\Watermark;
+use App\Support\WorkCover;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +17,7 @@ use Spatie\Translatable\HasTranslations;
 use Throwable;
 
 /**
- * A program shown under "Our Apps" (แอปของเรา).
+ * An item shown under "Our Services" (บริการของเรา, formerly "Our Apps"): an app, a web template, ...
  *
  * Screenshots are shown only as watermarked copies (public disk, apps/wm/); the
  * untouched originals and the PDF manual stay on the private "local" disk.
@@ -40,11 +42,17 @@ class ShowcaseApp extends Model
         return [
             'screenshots' => 'array',
             'versions' => 'array',
+            'works' => 'array',
             'is_published' => 'boolean',
             'view_count' => 'integer',
             'download_count' => 'integer',
             'price' => 'decimal:2',
         ];
+    }
+
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(ServiceCategory::class)->orderBy('sort_order')->orderBy('service_categories.id');
     }
 
     public function orders(): HasMany
@@ -104,15 +112,6 @@ class ShowcaseApp extends Model
         return $this->versionHistory()[0] ?? null;
     }
 
-    /** Count a page visit or a manual download without touching updated_at. */
-    public function bump(string $column): void
-    {
-        abort_unless(in_array($column, ['view_count', 'download_count'], true), 500);
-        static::query()->whereKey($this->getKey())->toBase()->increment($column);
-        $this->{$column} = (int) $this->{$column} + 1;
-        $this->syncOriginalAttribute($column);
-    }
-
     public function getRouteKeyName(): string
     {
         return 'slug';
@@ -128,6 +127,10 @@ class ShowcaseApp extends Model
                 $app->screenshots = array_values(array_map(self::watermarkUpload(...), $app->screenshots));
             }
             self::movePdfToPrivate($app->manual_pdf_path);
+            // Works without an uploaded cover get one from their link (the page's share image).
+            if ($app->isDirty('works')) {
+                $app->works = WorkCover::fill($app->works ?? []);
+            }
         });
 
         // Files that nothing points at any more are removed, originals included.
@@ -143,13 +146,63 @@ class ShowcaseApp extends Model
             if ($app->wasChanged('manual_pdf_path')) {
                 self::forgetPdf($app->getOriginal('manual_pdf_path'));
             }
+            if ($app->wasChanged('works')) {
+                $kept = array_column($app->works ?? [], 'cover');
+                foreach (self::workCovers($app->getOriginal('works')) as $path) {
+                    if (! in_array($path, $kept, true)) {
+                        WorkCover::forget($path);
+                    }
+                }
+            }
         });
         static::deleted(function (ShowcaseApp $app) {
             foreach ($app->screenshots ?? [] as $path) {
                 self::forgetScreenshot($path);
             }
             self::forgetPdf($app->manual_pdf_path);
+            foreach (self::workCovers($app->works) as $path) {
+                WorkCover::forget($path);
+            }
         });
+    }
+
+    /**
+     * Works for the page, in the owner's order: title, a safe http(s) link, the cover
+     * (null when there is none: the page then shows the site's initial on a colour).
+     *
+     * @return list<array{title: string, url: string, host: string, cover: ?string, initial: string, tint: int}>
+     */
+    public function workList(): array
+    {
+        $list = [];
+        foreach ($this->works ?? [] as $work) {
+            $title = trim((string) ($work['title'] ?? ''));
+            $url = safe_url($work['url'] ?? null);
+            if ($title === '' || ! $url) {
+                continue;
+            }
+            $host = preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST));
+            $list[] = [
+                'title' => $title,
+                'url' => $url,
+                'host' => $host,
+                'cover' => filled($work['cover'] ?? null) ? (string) $work['cover'] : null,
+                'initial' => mb_strtoupper(mb_substr($host !== '' ? $host : $title, 0, 1)),
+                'tint' => crc32($host) % 5,
+            ];
+        }
+
+        return $list;
+    }
+
+    /** Stored cover paths of a works list (raw JSON or array). */
+    private static function workCovers(mixed $works): array
+    {
+        $list = is_string($works) ? json_decode($works, true) : $works;
+
+        return is_array($list)
+            ? array_values(array_filter(array_map(fn ($work) => is_array($work) ? ($work['cover'] ?? null) : null, $list), 'is_string'))
+            : [];
     }
 
     /** Published apps, in the owner's order, most recently updated first among equals. */
