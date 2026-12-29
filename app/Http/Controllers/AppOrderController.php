@@ -37,7 +37,8 @@ class AppOrderController extends Controller
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'min:2', 'max:80'],
             'phone' => ['required', 'string', 'max:25', 'regex:/^[+\d\s()\-]{8,25}$/'],
-            'email' => ['required', 'string', 'email', 'max:150'],
+            // Length first (bail): a very long address never reaches the slower email check.
+            'email' => ['bail', 'required', 'string', 'max:150', 'email'],
             'line_id' => ['nullable', 'string', 'max:60', 'regex:/^[@\w.\-]+$/u'],
             'note' => ['nullable', 'string', 'max:400'],
             'payment_account_id' => ['required', 'integer'],

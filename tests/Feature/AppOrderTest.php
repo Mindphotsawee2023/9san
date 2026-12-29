@@ -100,6 +100,17 @@ class AppOrderTest extends TestCase
         $this->get(route('apps.order.done', $app))->assertOk()->assertSee($order->code)->assertSee('รอตรวจสลิป')->assertSee('กสิกรไทย · 123-4-56789-0');
     }
 
+    public function test_very_long_email_stops_at_the_length_rule(): void
+    {
+        $this->withAccount();
+        $app = $this->app();
+
+        // bail: the length rule fails first, so the slower email check never runs.
+        $this->post(route('apps.order.store', $app), $this->orderData(['email' => str_repeat('a', 5000).'@example.com']))
+            ->assertSessionHasErrors(['email' => __('validation.max.string', ['attribute' => __('อีเมล'), 'max' => 150])]);
+        $this->assertSame(0, AppOrder::count());
+    }
+
     public function test_order_form_requires_slip_contact_and_consent(): void
     {
         $this->withAccount();
