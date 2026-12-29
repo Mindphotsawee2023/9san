@@ -474,10 +474,23 @@ function selectNear(button) {
 // One listener for the whole page, so buttons added later (search results) copy too.
 export function initCopyButtons() {
     const timers = new WeakMap();
-    const show = (button, text) => {
+    const show = (button, text, ok) => {
+        clearTimeout(timers.get(button));
+        // Icon-only button: keep the icon, show a tick (or the hint) as a tip, and read it out.
+        if (button.classList.contains('is-icon')) {
+            const status = button.nextElementSibling?.matches('[data-copy-status]') ? button.nextElementSibling : null;
+            button.dataset.state = ok ? 'done' : 'manual';
+            button.dataset.tip = text;
+            if (status) status.textContent = text;
+            timers.set(button, setTimeout(() => {
+                delete button.dataset.state;
+                delete button.dataset.tip;
+                if (status) status.textContent = '';
+            }, 2000));
+            return;
+        }
         button.dataset.copyLabel ??= button.textContent;
         button.textContent = text;
-        clearTimeout(timers.get(button));
         timers.set(button, setTimeout(() => (button.textContent = button.dataset.copyLabel), 2000));
     };
     document.addEventListener('click', async (event) => {
@@ -485,11 +498,11 @@ export function initCopyButtons() {
         if (!button) return;
         event.preventDefault(); // never toggles the account card it sits in
         if (await copyText(button.dataset.copy)) {
-            show(button, button.dataset.copied);
+            show(button, button.dataset.copied, true);
         } else {
             selectNear(button);
             const touch = window.matchMedia('(pointer: coarse)').matches;
-            show(button, (touch ? button.dataset.copyTouch : button.dataset.copyKeys) || 'Ctrl+C');
+            show(button, (touch ? button.dataset.copyTouch : button.dataset.copyKeys) || 'Ctrl+C', false);
         }
     });
 }

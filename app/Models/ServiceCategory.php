@@ -15,7 +15,8 @@ class ServiceCategory extends Model
 
     protected $guarded = ['id'];
 
-    public array $translatable = ['name'];
+    /** scope_title: heading of a service's scope list in this category, e.g. "ขอบเขตเว็บ"; empty = the general one. */
+    public array $translatable = ['name', 'scope_title'];
 
     public function apps(): BelongsToMany
     {

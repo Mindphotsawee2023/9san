@@ -13,6 +13,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -44,6 +45,8 @@ class ServiceCategoryResource extends Resource
     {
         return [
             TranslatableFields::make('name', 'ชื่อหมวดหมู่', maxLength: 60),
+            TranslatableFields::make('scope_title', 'หัวข้อขอบเขต (ไม่บังคับ)', required: false, maxLength: 60),
+            Text::make('หัวข้อของรายการขอบเขตในหน้ารายละเอียดบริการ เช่น Web Application → "ขอบเขตเว็บ", Application → "ขอบเขตแอป" · บริการที่อยู่หลายหมวดใช้หัวข้อของหมวดแรก · เว้นว่าง = "ขอบเขตของงาน"'),
             TextInput::make('slug')
                 ->label('ชื่อในลิงก์ (ภาษาอังกฤษ)')
                 ->helperText('ใช้ในลิงก์กรอง เช่น /apps?category=web-templates · เว้นว่างได้ ระบบตั้งให้')
@@ -67,6 +70,7 @@ class ServiceCategoryResource extends Resource
             ->description('ลากเพื่อเรียงลำดับ หน้า "บริการของเรา" จะแสดงปุ่มกรองตามลำดับนี้ (เฉพาะหมวดที่มีรายการแสดงอยู่)')
             ->columns([
                 TextColumn::make('name')->label('ชื่อหมวดหมู่')->wrap(),
+                TextColumn::make('scope_title')->label('หัวข้อขอบเขต')->placeholder('ขอบเขตของงาน')->visibleFrom('md'),
                 TextColumn::make('slug')->label('ชื่อในลิงก์')->visibleFrom('md'),
                 TextColumn::make('apps_count')->label('จำนวนรายการ')->numeric(),
             ])

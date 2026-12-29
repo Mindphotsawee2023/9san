@@ -96,7 +96,9 @@ class ShowcaseAppTest extends TestCase
             ->assertSee('ขั้นที่สอง')
             ->assertSee('ปรับปรุงล่าสุด')
             ->assertSee('PI_Worldwide')
-            ->assertSee('https://example.com/try', false)
+            // The demo button goes through the counting route to the owner's link.
+            ->assertSee(route('apps.demo', 'garden-booking'), false)
+            ->assertSee('ทดลองระบบ Demo')
             ->assertSee($app->screenshots[0], false)
             ->assertSee('data-lightbox', false)
             ->assertSee('data-photo', false)

@@ -4398,6 +4398,19 @@
         margin-top: auto;
         padding-top: 0.25rem;
     }
+    /* The stats line sits above the price, both pinned to the bottom so cards in a row line up. */
+    /* Beats `.app-grid .story-card-body p` (the clamped summary), which would undo the flex row and the auto margin. */
+    .app-grid .story-card-body .app-card-stats {
+        display: flex;
+        width: 100%;
+        margin: auto 0 0;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+    }
+    .app-card-stats + .app-card-foot {
+        margin-top: 0;
+    }
     .app-price {
         display: inline-flex;
         padding: 0.2rem 0.7rem;
@@ -4438,9 +4451,87 @@
         color: var(--primary);
         font-variant-numeric: tabular-nums;
     }
-    .app-buy-btn {
+    .app-buy-btn,
+    .app-demo-btn {
         width: 100%;
         justify-content: center;
+    }
+    .app-panel.like-card {
+        padding: 1rem 1.25rem;
+    }
+    /* Phone and LINE beside the price (rows styled as on the contact page). */
+    .app-contact .contact-list {
+        padding: 1rem 1.25rem 1.15rem;
+    }
+    /* Icon, text and the icon-only copy button on one row, centred on each other. A long ID
+       wraps inside its own column; the icon and the button stay level. */
+    .app-contact .contact-item {
+        gap: 0.65rem;
+        min-height: 56px;
+        padding: 0.65rem 0.75rem 0.65rem 0.85rem;
+    }
+    .app-contact .contact-icon {
+        width: 38px;
+        height: 38px;
+    }
+    .app-contact .contact-item > span:nth-child(2) {
+        overflow-wrap: anywhere;
+    }
+    /* Very small phones: tighter spacing so a usual LINE ID still fits on one line. */
+    @media (max-width: 380px) {
+        .app-contact .contact-list {
+            padding-inline: 0.85rem;
+        }
+        .app-contact .contact-item {
+            gap: 0.5rem;
+            padding-inline: 0.6rem 0.5rem;
+        }
+        .app-contact .contact-icon {
+            width: 32px;
+            height: 32px;
+        }
+    }
+
+    /* Icon-only copy button (partials/copy-button with icon): a tick and a tip show the result. */
+    .keep-btn.is-icon {
+        position: relative;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+        padding: 0;
+        border-radius: 12px;
+    }
+    .keep-btn.is-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+    .keep-btn.is-icon .copy-ico-done,
+    .keep-btn.is-icon[data-state='done'] .copy-ico {
+        display: none;
+    }
+    .keep-btn.is-icon[data-state='done'] .copy-ico-done {
+        display: block;
+        color: #1f8a4c;
+    }
+    .keep-btn.is-icon[data-state='done'] {
+        border-color: #1f8a4c;
+    }
+    .keep-btn.is-icon[data-tip]::after {
+        content: attr(data-tip);
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        padding: 0.3rem 0.6rem;
+        border-radius: 8px;
+        background: var(--heading);
+        color: var(--surface);
+        font-size: 0.8rem;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 2;
     }
     .app-buy-note {
         margin: 0;
@@ -4676,6 +4767,10 @@
         font-size: 0.68rem;
         font-weight: 800;
         letter-spacing: 0.02em;
+    }
+    .contact-icon .line-logo {
+        width: 64%;
+        height: 64%;
     }
     .contact-copy {
         min-height: 38px;
@@ -5130,15 +5225,16 @@
         padding: 0;
         list-style: none;
     }
-    .works-box.is-scroll {
-        max-height: var(--works-height, 24rem);
+    /* Long lists that step a few items at a time (resources/js/engage.js sets --step-height). */
+    :is(.works-box, .app-scope-box).is-scroll {
+        max-height: var(--step-height, 24rem);
         overflow-y: auto;
         overscroll-behavior: contain;
         scroll-behavior: smooth;
         padding-right: 0.25rem;
         border-radius: 14px;
     }
-    .works-box.is-scroll:focus-visible {
+    :is(.works-box, .app-scope-box).is-scroll:focus-visible {
         outline: 2px solid var(--primary);
         outline-offset: 4px;
     }
@@ -5182,17 +5278,56 @@
     .work-initial[data-tint='2'] { background: var(--header); }
     .work-initial[data-tint='3'] { background: #56644a; }
     .work-initial[data-tint='4'] { background: var(--accent); }
+    /* A work's name is a label, not running text: no stretching to both edges (the li rule above
+       spread its letters), at most two lines for the name and one for the tagline. */
+    .work {
+        text-align: start;
+    }
+    .work-text {
+        display: grid;
+        gap: 0.3rem;
+        min-width: 0;
+    }
     .work-text h3 {
-        margin: 0 0 0.2rem;
+        display: grid;
+        gap: 0.1rem;
+        margin: 0;
+        text-align: start;
+        text-wrap: balance;
+    }
+    .work-name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
         font-size: 1.05rem;
         line-height: 1.4;
         color: var(--heading);
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
     }
-    .work-text small {
+    .work-sub {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font: 400 0.92rem/1.45 var(--font-body);
+        color: var(--text);
+    }
+    .work-host {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
         color: var(--muted);
         font-size: 0.85rem;
         overflow-wrap: anywhere;
+    }
+    .work-host::before {
+        content: '';
+        flex: none;
+        width: 0.4rem;
+        height: 0.4rem;
+        border-radius: 50%;
+        background: var(--accent);
     }
     .work-open {
         white-space: nowrap;
@@ -5608,7 +5743,7 @@
         .like-btn.is-popping .stat-icon {
             animation: none;
         }
-        .works-box.is-scroll {
+        :is(.works-box, .app-scope-box).is-scroll {
             scroll-behavior: auto;
         }
     }

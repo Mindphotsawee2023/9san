@@ -15,24 +15,35 @@ function post(url) {
 const format = (template, values) => template.replace(/:(\w+)/g, (match, key) => (key in values ? values[key] : match));
 const number = (value) => Number(value).toLocaleString('en-US');
 
-// More than three works: the box shows three at a time; ▲▼ step one work, the line says which are in view.
-export function initWorks() {
-    document.querySelectorAll('[data-works]').forEach((section) => {
-        const box = section.querySelector('[data-works-box].is-scroll');
-        const nav = section.querySelector('[data-works-nav]');
+// A long list in a box that shows a few items at a time (data-step-show: three works on a
+// service page, ten scope lines); ▲▼ step one item, the line says which are in view.
+export function initStepLists() {
+    document.querySelectorAll('[data-step-list]').forEach((section) => {
+        const box = section.querySelector('[data-step-box].is-scroll');
+        const nav = section.querySelector('[data-step-nav]');
         if (!box || !nav) return;
-        const items = [...box.querySelectorAll('.work')];
-        const prev = nav.querySelector('[data-works-prev]');
-        const next = nav.querySelector('[data-works-next]');
-        const range = nav.querySelector('[data-works-range]');
+        const show = Math.max(1, Number(section.dataset.stepShow) || 3);
+        const items = [...box.querySelectorAll('[data-step-item]')];
+        const prev = nav.querySelector('[data-step-prev]');
+        const next = nav.querySelector('[data-step-next]');
+        const range = nav.querySelector('[data-step-range]');
         nav.hidden = false;
 
+        // Tall enough for the first `show` items plus the same space below them as above the first
+        // (the scope list has padding inside the box; the works list has none), but never so tall
+        // that the next item starts to show.
         const fit = () => {
-            const third = items[2];
-            if (third) box.style.setProperty('--works-height', `${third.offsetTop + third.offsetHeight - items[0].offsetTop + 2}px`);
+            const last = items[show - 1];
+            if (last) {
+                const top = box.getBoundingClientRect().top - box.scrollTop;
+                const above = items[0].getBoundingClientRect().top - top;
+                const bottom = last.getBoundingClientRect().bottom - top;
+                const following = items[show] ? items[show].getBoundingClientRect().top - top : Infinity;
+                box.style.setProperty('--step-height', `${Math.floor(Math.min(bottom + above + 2, following))}px`);
+            }
             update();
         };
-        // The work whose top is nearest the top of the box (at the very end that is the third from last).
+        // The item whose top is nearest the top of the box (at the very end that is the last screenful's first).
         const firstVisible = () => {
             let best = 0;
             items.forEach((item, index) => {
@@ -44,8 +55,8 @@ export function initWorks() {
         const update = () => {
             const first = firstVisible();
             const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
-            const from = atEnd ? Math.max(1, items.length - 2) : first + 1;
-            range.textContent = format(nav.dataset.textRange, { from, to: Math.min(items.length, from + 2), total: items.length });
+            const from = atEnd ? Math.max(1, items.length - show + 1) : first + 1;
+            range.textContent = format(nav.dataset.textRange, { from, to: Math.min(items.length, from + show - 1), total: items.length });
             prev.disabled = box.scrollTop <= 2;
             next.disabled = atEnd;
         };

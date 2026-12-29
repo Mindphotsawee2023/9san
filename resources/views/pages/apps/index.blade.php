@@ -57,6 +57,13 @@
                                 @if (filled($app->summary))
                                     <p>{{ $app->summary }}</p>
                                 @endif
+                                <p class="card-stats app-card-stats">
+                                    <span>@include('partials.stat-icon', ['name' => 'eye'])<b>{{ number_format($app->view_count) }}</b> {{ __('ผู้เข้าดู') }}</span>
+                                    @unless ($app->isFree())
+                                        <span>@include('partials.stat-icon', ['name' => 'cart'])<b>{{ number_format((int) $app->buyers_count) }}</b> {{ __('ผู้ซื้อ') }}</span>
+                                    @endunless
+                                    <span>@include('partials.stat-icon', ['name' => 'heart'])<b>{{ number_format($app->like_count) }}</b> {{ __('ถูกใจ') }}</span>
+                                </p>
                                 <div class="app-card-foot">
                                     <span @class(['app-price', 'is-free' => $app->isFree()])>{{ $app->priceLabel() }}</span>
                                     <a class="story-more" href="{{ route('apps.show', $app) }}">{{ __('ดูรายละเอียด') }} →</a>

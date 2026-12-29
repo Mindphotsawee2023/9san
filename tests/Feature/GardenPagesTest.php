@@ -189,6 +189,7 @@ class GardenPagesTest extends TestCase
             ->assertDontSee('javascript:alert(1)', false)
             ->assertSee('tel:0812345678', false)
             ->assertSee('@moments')
+            ->assertSee('class="line-logo"', false)
             ->assertSee('<p>เลี้ยวซ้ายที่ต้นไผ่</p>', false);
     }
 

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseDocument;
 use App\Models\CourseLike;
+use App\Models\ShowcaseApp;
+use App\Models\ShowcaseAppLike;
 use App\Models\Story;
 use App\Models\StoryLike;
 use App\Support\VisitCounter;
@@ -50,6 +52,14 @@ class EngagementController extends Controller
         abort_unless(Story::visible()->whereKey($story->id)->exists(), 404);
 
         return $this->toggleLike($request, $story, StoryLike::class, 'story_id', route('stories.show', $story).'#story-like');
+    }
+
+    /** Like or unlike a service (Our Services); one like per visitor (anonymous cookie). */
+    public function likeApp(Request $request, ShowcaseApp $showcaseApp): JsonResponse|RedirectResponse
+    {
+        abort_unless($showcaseApp->is_published, 404);
+
+        return $this->toggleLike($request, $showcaseApp, ShowcaseAppLike::class, 'showcase_app_id', route('apps.show', $showcaseApp).'#app-like');
     }
 
     /**

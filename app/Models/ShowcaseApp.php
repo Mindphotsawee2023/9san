@@ -46,6 +46,8 @@ class ShowcaseApp extends Model
             'is_published' => 'boolean',
             'view_count' => 'integer',
             'download_count' => 'integer',
+            'demo_count' => 'integer',
+            'like_count' => 'integer',
             'price' => 'decimal:2',
         ];
     }
@@ -58,6 +60,39 @@ class ShowcaseApp extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(AppOrder::class);
+    }
+
+    public function likes(): HasMany
+    {
+        return $this->hasMany(ShowcaseAppLike::class);
+    }
+
+    /** Adds buyers_count: paid orders (pending and cancelled ones are not buyers). */
+    public function scopeWithBuyerCount(Builder $query): void
+    {
+        $query->withCount(['orders as buyers_count' => fn (Builder $orders) => $orders->paid()]);
+    }
+
+    /** The demo or download link, when it is a safe http(s) address. */
+    public function demoUrl(): ?string
+    {
+        return safe_url($this->link_url);
+    }
+
+    /**
+     * Heading of the scope list: the scope title of the first category that has one
+     * ("ขอบเขตเว็บ" for web templates), else a general heading. Needs categories loaded.
+     */
+    public function workScopeTitle(): string
+    {
+        foreach ($this->categories as $category) {
+            $title = trim((string) $category->scope_title);
+            if ($title !== '') {
+                return $title;
+            }
+        }
+
+        return __('ขอบเขตของงาน');
     }
 
     public function isFree(): bool
@@ -182,8 +217,12 @@ class ShowcaseApp extends Model
                 continue;
             }
             $host = preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST));
+            // "Main name · tagline" shows as a bold name with a smaller line under it.
+            [$name, $sub] = array_pad(array_map('trim', preg_split('/\s+[·|]\s+/u', $title, 2)), 2, '');
             $list[] = [
                 'title' => $title,
+                'name' => $name !== '' ? $name : $title,
+                'sub' => $sub,
                 'url' => $url,
                 'host' => $host,
                 'cover' => filled($work['cover'] ?? null) ? (string) $work['cover'] : null,

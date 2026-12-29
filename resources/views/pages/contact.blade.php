@@ -65,7 +65,7 @@
                     @if ($lineUrl)
                         <li>
                             <a class="contact-item" href="{{ $lineUrl }}" target="_blank" rel="noopener noreferrer">
-                                <span class="contact-icon is-line" aria-hidden="true" lang="en">LINE</span>
+                                @include('partials.line-logo')
                                 <span><small>LINE</small><strong>{{ __('ติดต่อทาง LINE') }}</strong></span>
                             </a>
                         </li>
@@ -73,7 +73,7 @@
                     @if ($lineId !== '')
                         <li>
                             <div class="contact-item">
-                                <span class="contact-icon is-line" aria-hidden="true" lang="en">ID</span>
+                                @include('partials.line-logo')
                                 <span><small>LINE ID</small><strong data-copy-text>{{ $lineId }}</strong></span>
                                 @include('partials.copy-button', ['value' => $lineId, 'class' => 'contact-copy'])
                             </div>

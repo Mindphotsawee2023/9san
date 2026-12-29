@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Concerns\OwnerOnly;
 use App\Filament\Support\TranslatableFields;
 use App\Models\Setting;
+use App\Support\ServiceContact;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -47,6 +48,7 @@ class ContactSettings extends Page
             'line_url' => $contact['line_url'] ?? null,
             'map_url' => $contact['map_url'] ?? null,
             'route' => $contact['route'] ?? [],
+            'services' => array_merge(array_fill_keys(ServiceContact::FIELDS, null), array_intersect_key((array) Setting::get('pages', ServiceContact::KEY, []), array_flip(ServiceContact::FIELDS))),
         ]);
     }
 
@@ -74,6 +76,23 @@ class ContactSettings extends Page
                         self::linkField('map_url', 'ลิงก์แผนที่ (Google Maps)', 'https://maps.app.goo.gl/...'),
                     ]),
                 TranslatableFields::make('route', 'วิธีเดินทางมาที่สวน', textarea: true, required: false, maxLength: 2000),
+                Section::make('ช่องทางติดต่อสำหรับหน้าบริการของเรา')
+                    ->description('แสดงในกล่อง "ติดต่อสอบถาม" ของหน้ารายละเอียดบริการทุกรายการ · เว้นว่างทั้ง 3 ช่อง = ใช้เบอร์โทรและ LINE ของหน้าติดต่อด้านบนแทน · ถ้ากรอกช่องใดช่องหนึ่ง จะแสดงเฉพาะช่องที่กรอกในส่วนนี้')
+                    ->statePath('services')
+                    ->schema([
+                        Grid::make(['default' => 1, 'md' => 2])->schema([
+                            TextInput::make('phone')
+                                ->label('เบอร์โทร')
+                                ->tel()
+                                ->maxLength(40)
+                                ->placeholder('เช่น 081-234-5678'),
+                            TextInput::make('line_id')
+                                ->label('LINE ID')
+                                ->maxLength(60)
+                                ->placeholder('เช่น @piworldwide'),
+                        ]),
+                        self::linkField('line_url', 'ลิงก์เพิ่มเพื่อน LINE', 'https://line.me/R/ti/p/...'),
+                    ]),
             ]);
     }
 
@@ -120,6 +139,12 @@ class ContactSettings extends Page
         $contact['route'] = TranslatableFields::clean($data['route'] ?? []);
 
         Setting::put('pages', 'contact', $contact);
+
+        $services = [];
+        foreach (ServiceContact::FIELDS as $key) {
+            $services[$key] = trim((string) ($data['services'][$key] ?? ''));
+        }
+        Setting::put('pages', ServiceContact::KEY, $services);
 
         Notification::make()->title('บันทึกแล้ว')->success()->send();
     }

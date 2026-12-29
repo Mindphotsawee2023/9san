@@ -91,7 +91,7 @@ class ServicesTest extends TestCase
         $this->get('/apps?category=web&lang=en')->assertOk()->assertSee('Web')->assertSee('Our Services');
     }
 
-    public function test_works_show_last_on_the_page_with_covers_or_initials(): void
+    public function test_works_show_near_the_end_of_the_page_with_covers_or_initials(): void
     {
         Storage::disk('public')->put('apps/works/a.jpg', $this->jpeg(10, 10));
         $app = $this->app('เว็บร้านกาแฟ', ['works' => [
@@ -107,14 +107,14 @@ class ServicesTest extends TestCase
             ->assertSee(media_url('apps/works/a.jpg'), false)
             ->assertSee('<span class="work-initial"', false)
             ->assertDontSee('ลิงก์อันตราย')->assertDontSee('javascript:alert', false)
-            // Last section: after "other services".
-            ->assertSeeInOrder(['บริการอื่น ๆ', 'ผลงานที่ทำ'])
+            // "Other services" comes last, after the works.
+            ->assertSeeInOrder(['ผลงานที่ทำ', 'บริการอื่น ๆ'])
             // Three or fewer works do not scroll.
-            ->assertDontSee('data-works-nav', false);
+            ->assertDontSee('data-step-nav', false);
 
         $app->update(['works' => array_map(fn ($n) => ['title' => "ผลงาน $n", 'url' => "https://w$n.example", 'cover' => null], range(1, 5))]);
         $this->get(route('apps.show', $app))->assertOk()
-            ->assertSee('data-works-nav', false)->assertSee('ผลงานที่ 1–3 จาก 5');
+            ->assertSee('data-step-nav', false)->assertSee('ผลงานที่ 1–3 จาก 5');
     }
 
     public function test_owner_adds_categories_and_works_and_a_cover_is_fetched_from_the_link(): void

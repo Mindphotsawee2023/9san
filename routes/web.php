@@ -55,6 +55,8 @@ Route::post('/stories/{story}/like', [EngagementController::class, 'likeStory'])
 
 Route::get('/apps', [ShowcaseAppController::class, 'index'])->name('apps');
 Route::get('/apps/{showcaseApp:slug}', [ShowcaseAppController::class, 'show'])->name('apps.show');
+Route::get('/apps/{showcaseApp:slug}/demo', [ShowcaseAppController::class, 'demo'])->middleware('throttle:30,1')->name('apps.demo');
+Route::post('/apps/{showcaseApp:slug}/like', [EngagementController::class, 'likeApp'])->middleware('throttle:30,1')->name('apps.like');
 Route::get('/apps/{showcaseApp:slug}/manual', [ShowcaseAppController::class, 'manual'])->middleware('throttle:30,1')->name('apps.manual');
 Route::get('/apps/{showcaseApp:slug}/order', [AppOrderController::class, 'create'])->name('apps.order');
 Route::post('/apps/{showcaseApp:slug}/order', [AppOrderController::class, 'store'])->middleware('throttle:5,1')->name('apps.order.store');

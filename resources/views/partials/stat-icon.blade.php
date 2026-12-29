@@ -26,6 +26,9 @@
         @case('chart')
             <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
             @break
+        @case('cart')
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.6a2 2 0 002-1.6L22 7H6.2"/>
+            @break
         @case('link')
             <path d="M10 13a5 5 0 007.5.5l3-3a5 5 0 00-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 00-7.5-.5l-3 3a5 5 0 007 7l1.7-1.7"/>
             @break

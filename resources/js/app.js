@@ -1,7 +1,7 @@
 // Theme (mode + tone) is first applied by an inline script in <head> to avoid a flash.
 // This file wires up the mobile menu and the Morphing FAB.
 
-import { initCardCopy, initLike, initShare, initWorks } from './engage';
+import { initCardCopy, initLike, initShare, initStepLists } from './engage';
 import { initReserve } from './reserve';
 import { initKeepCode, initLookup } from './my-bookings';
 import { initAreaPhotos, initCoursePricing, initCopyButtons, initCountUp, initFeedbackForm, initGallery, initLangMenu, initMenuScroll, initPayChoice, initQrDialog, initVersionHistory, initPurposeReader, initWelcomeJump, initWelcomeReader } from './pages';
@@ -196,7 +196,7 @@ initLangMenu();
 initWelcomeReader();
 initPurposeReader();
 initStories();
-initWorks();
+initStepLists();
 initShare();
 initLike();
 initCardCopy();

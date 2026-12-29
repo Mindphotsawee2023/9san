@@ -546,5 +546,16 @@
     "เดี่ยว": "Single",
     "การสมัคร": "Sign-up",
     "สมัครแบบกลุ่ม :count ท่าน": "Group sign-up, :count people",
-    "ต่อกลุ่ม": "per group"
+    "ต่อกลุ่ม": "per group",
+    "ทดลองระบบ Demo": "Try the demo",
+    "ถูกใจบริการนี้": "Like this service",
+    ":count คนถูกใจบริการนี้": ":count people like this service",
+    "ผู้เข้าเล่นระบบ Demo": "Demo visitors",
+    "ผู้ซื้อ": "Buyers",
+    "ขอบเขตของงาน": "Scope of work",
+    "รายการที่ :from–:to จาก :total": "Items :from–:to of :total",
+    "ราคาเริ่มต้น": "Starting price",
+    "ติดต่อสอบถาม": "Contact us",
+    "คัดลอก LINE ID": "Copy LINE ID",
+    "เพิ่มเพื่อน LINE": "Add us on LINE"
 }

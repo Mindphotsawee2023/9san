@@ -263,6 +263,11 @@ class ShowcaseAppResource extends Resource
                     ->formatStateUsing(fn (ShowcaseApp $record) => number_format($record->view_count).' / '.number_format($record->download_count))
                     ->sortable()
                     ->visibleFrom('md'),
+                TextColumn::make('demo_count')
+                    ->label('เล่น Demo / ถูกใจ')
+                    ->formatStateUsing(fn (ShowcaseApp $record) => number_format($record->demo_count).' / '.number_format($record->like_count))
+                    ->sortable()
+                    ->visibleFrom('lg'),
                 TextColumn::make('price')
                     ->label('ราคา')
                     ->formatStateUsing(fn ($state) => (float) $state > 0 ? number_format((float) $state).' บาท' : 'ฟรี')

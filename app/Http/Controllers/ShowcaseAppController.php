@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ServiceCategory;
 use App\Models\ShowcaseApp;
+use App\Support\ServiceContact;
 use App\Support\VisitCounter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -16,7 +18,7 @@ class ShowcaseAppController extends Controller
     /** Every published item, or those of one category (?category=slug, a shareable link). */
     public function index(Request $request): View
     {
-        $apps = ShowcaseApp::visible()->with('categories')->get();
+        $apps = ShowcaseApp::visible()->with('categories')->withBuyerCount()->get();
 
         // Only categories that hold at least one published item get a chip.
         $categories = ServiceCategory::ordered()->get()
@@ -42,12 +44,25 @@ class ShowcaseAppController extends Controller
         // Hidden apps are not public yet.
         abort_unless($showcaseApp->is_published, 404);
         VisitCounter::once($request, $showcaseApp, 'view_count');
-        $showcaseApp->load('categories');
+        $showcaseApp->load('categories')->loadCount(['orders as buyers_count' => fn ($orders) => $orders->paid()]);
+        $visitor = VisitCounter::visitorHash($request);
 
         return view('pages.apps.show', [
             'app' => $showcaseApp,
+            'liked' => $visitor !== null && $showcaseApp->likes()->where('visitor', $visitor)->exists(),
+            'contact' => ServiceContact::get(),
             'others' => ShowcaseApp::visible()->whereKeyNot($showcaseApp->id)->limit(3)->get(),
         ]);
+    }
+
+    /** The "try the demo" button: counts the visitor once per session, then opens the demo. */
+    public function demo(Request $request, ShowcaseApp $showcaseApp): RedirectResponse
+    {
+        $url = $showcaseApp->demoUrl();
+        abort_unless($showcaseApp->is_published && $url, 404);
+        VisitCounter::once($request, $showcaseApp, 'demo_count');
+
+        return redirect()->away($url);
     }
 
     /** The PDF manual for the on-page viewer. */
