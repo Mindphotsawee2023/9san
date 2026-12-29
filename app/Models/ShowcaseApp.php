@@ -163,7 +163,8 @@ class ShowcaseApp extends Model
             }
             self::movePdfToPrivate($app->manual_pdf_path);
             // Works without an uploaded cover get one from their link (the page's share image).
-            if ($app->isDirty('works')) {
+            // A work still without a cover is tried again on every save, even if nothing changed.
+            if ($app->isDirty('works') || WorkCover::missing($app->works ?? [])) {
                 $app->works = WorkCover::fill($app->works ?? []);
             }
         });

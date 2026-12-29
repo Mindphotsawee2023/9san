@@ -150,14 +150,71 @@ class ServicesTest extends TestCase
         $this->assertSame('https://cafe.example/', $cafe['auto_from']);
         $this->assertNull($plain['cover']);
 
-        // Saving again with the same links fetches nothing new.
-        Http::fake(fn () => throw new \RuntimeException('no fetch expected'));
+        // Saving again: the cafe keeps its cover without a new fetch; only the link that gave
+        // nothing is tried again (and still has no image).
+        $sent = [];
+        Http::fake(function ($request) use (&$sent) {
+            $sent[] = $request->url();
+
+            return Http::response('<html><head><title>No image</title></head></html>');
+        });
         $app->update(['works' => array_map(fn ($w) => $w + ['title' => $w['title'].' '], $app->works)]);
         $this->assertSame($cafe['cover'], $app->fresh()->works[0]['cover']);
+        $this->assertNull($app->fresh()->works[1]['cover']);
+        $this->assertSame(['https://plain.example/'], $sent);
 
         // Removing the work removes its stored cover.
         $app->update(['works' => [$app->fresh()->works[1]]]);
         Storage::disk('public')->assertMissing($cafe['cover']);
+    }
+
+    public function test_a_link_with_no_image_is_tried_again_once_its_page_adds_one(): void
+    {
+        // First save: the page has no share image yet. (One fake whose answer changes, since a
+        // second Http::fake would not replace the first stub.)
+        $hasImage = false;
+        $twoReady = false;
+        $sent = 0;
+        Http::fake(function ($request) use (&$hasImage, &$twoReady, &$sent) {
+            $sent++;
+            if ($request->url() === 'https://late.example/og.jpg') {
+                return Http::response($this->jpeg(600, 315));
+            }
+            $ready = $request->url() === 'https://late.example/two' ? $twoReady : $hasImage;
+
+            return Http::response($ready ? '<meta property="og:image" content="https://late.example/og.jpg">' : '<title>Soon</title>');
+        });
+        $app = $this->app('บริการ', ['works' => [['title' => 'งาน', 'url' => 'https://late.example/', 'cover' => null]]]);
+        $this->assertNull($app->works[0]['cover']);
+        $this->assertSame('https://late.example/', $app->works[0]['auto_from']);
+
+        // The page adds one; the next save with nothing changed (as the admin form sends it) picks it up.
+        $hasImage = true;
+        $app->fresh()->save();
+        $cover = $app->fresh()->works[0]['cover'];
+        $this->assertStringStartsWith(WorkCover::DIR.'/', $cover);
+        Storage::disk('public')->assertExists($cover);
+        $this->assertSame($cover, $app->fresh()->works[0]['auto_cover']);
+
+        // The same through the admin edit form: a second work with no image yet is picked up
+        // when the owner presses Save without changing anything.
+        $app->update(['works' => [...$app->fresh()->works, ['title' => 'งานสอง', 'url' => 'https://late.example/two', 'cover' => null]]]);
+        $this->assertNull($app->fresh()->works[1]['cover'] ?? null, 'two.example has no image yet');
+        $twoReady = true;
+        $this->actingAs($this->owner);
+        Livewire::test(EditShowcaseApp::class, ['record' => $app->fresh()->slug])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame($cover, $app->fresh()->works[0]['cover'], 'the first cover is kept');
+        $this->assertStringStartsWith(WorkCover::DIR.'/', (string) $app->fresh()->works[1]['cover']);
+
+        // Once it has a cover, later saves keep it and fetch nothing.
+        $cover = $app->fresh()->works[0]['cover'];
+        $before = $sent;
+        $app->fresh()->save();
+        $app->fresh()->update(['works' => $app->fresh()->works]);
+        $this->assertSame($cover, $app->fresh()->works[0]['cover']);
+        $this->assertSame($before, $sent, 'no fetch once a cover is stored');
     }
 
     public function test_an_uploaded_cover_wins_and_a_changed_link_fetches_again(): void

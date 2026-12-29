@@ -50,6 +50,7 @@ class WorkCover
      * Normalise a works list from the form and fetch covers where needed.
      * Each item keeps auto_from (the link its automatic cover came from) and
      * auto_cover, so a cover is fetched once per link and an upload always wins.
+     * A link that gave nothing is tried again on the next save.
      */
     public static function fill(array $works): array
     {
@@ -72,7 +73,9 @@ class WorkCover
                 // Uploaded by the owner.
                 $auto = null;
                 $from = '';
-            } elseif (safe_url($url) && $url !== $from && $fetches < self::MAX_FETCHES) {
+            } elseif (safe_url($url) && ($url !== $from || $cover === null) && $fetches < self::MAX_FETCHES) {
+                // A new link, or a link that gave no cover last time (its page may have added a
+                // share image since): try again. A cover we already fetched for this link is kept.
                 $fetches++;
                 $cover = self::fetch($url);
                 $auto = $cover;
@@ -85,6 +88,18 @@ class WorkCover
         }
 
         return $out;
+    }
+
+    /** True when some work has a safe link but no cover yet (worth another fetch). */
+    public static function missing(array $works): bool
+    {
+        foreach ($works as $work) {
+            if (is_array($work) && self::path($work['cover'] ?? null) === null && safe_url(trim((string) ($work['url'] ?? '')))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** The stored cover for a page, or null when it has none or cannot be reached safely. */
