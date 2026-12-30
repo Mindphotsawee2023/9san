@@ -41,6 +41,29 @@ class VisitCounter
         return true;
     }
 
+    /**
+     * Add one to $column of $model unless this visitor was counted for the same $model and $tag
+     * within the last $seconds (shares: one per channel per few minutes, so a repeat tap or a
+     * reload does not inflate the number, but a real share later or on another channel counts).
+     * Returns true when the count went up.
+     */
+    public static function onceWithin(Request $request, Model $model, string $column, string $tag, int $seconds): bool
+    {
+        if (! self::countable($request)) {
+            return false;
+        }
+        $key = 'counted.'.$model->getTable().'.'.$column.'.'.$model->getKey().'.'.$tag;
+        $last = $request->session()->get($key);
+        $now = now()->getTimestamp();
+        if (is_int($last) && $now - $last < $seconds) {
+            return false;
+        }
+        $request->session()->put($key, $now);
+        self::bump($model, $column);
+
+        return true;
+    }
+
     /** Increment without firing model events or changing updated_at. */
     public static function bump(Model $model, string $column): void
     {

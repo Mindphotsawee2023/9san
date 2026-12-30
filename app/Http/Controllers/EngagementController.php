@@ -23,7 +23,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Shares and likes from the share bar and like button, and counted course-document links. */
 class EngagementController extends Controller
 {
-    /** The share bar reports a share (native share sheet, LINE, Facebook or copy link). */
+    /** Ways to share that are counted separately; anything else (an old page) counts as "other". */
+    public const SHARE_CHANNELS = ['native', 'line', 'facebook', 'copy'];
+
+    /** The same visitor sharing the same item on the same channel again within this time counts once. */
+    public const SHARE_REPEAT_SECONDS = 300;
+
+    /**
+     * The share bar or a card reports a share (phone share sheet, LINE, Facebook or copy link).
+     * No CSRF token is needed (bootstrap/app.php): it can only add a share, a visitor counts once
+     * per channel per 5 minutes, and the route is rate-limited; a page left open past the session
+     * still counts.
+     */
     public function share(Request $request, string $type, int $id): JsonResponse
     {
         $model = match ($type) {
@@ -33,9 +44,13 @@ class EngagementController extends Controller
         };
         abort_unless($model, 404);
 
-        VisitCounter::once($request, $model, 'share_count');
+        $channel = (string) $request->input('channel', '');
+        if (! in_array($channel, self::SHARE_CHANNELS, true)) {
+            $channel = 'other';
+        }
+        $counted = VisitCounter::onceWithin($request, $model, 'share_count', $channel, self::SHARE_REPEAT_SECONDS);
 
-        return response()->json(['count' => (int) $model->share_count]);
+        return response()->json(['count' => (int) $model->share_count, 'counted' => $counted]);
     }
 
     /** Like or unlike a course; one like per visitor (anonymous cookie). */

@@ -4,12 +4,27 @@ import { copyText } from './pages';
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
 
-function post(url) {
+function post(url, data = null) {
     return fetch(url, {
         method: 'POST',
-        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrf(),
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(data ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: data ? JSON.stringify(data) : undefined,
         credentials: 'same-origin',
+        // A share report must still reach the server when the tap opens the LINE or Facebook app
+        // and the browser puts this page to sleep.
+        keepalive: true,
     }).then((response) => (response.ok ? response.json() : Promise.reject(response)));
+}
+
+// Report one share of an item on a channel (native | line | facebook | copy). The server counts a
+// visitor once per channel per 5 minutes and answers with the current total.
+function reportShare(url, channel) {
+    return url ? post(url, { channel }).then(({ count }) => count) : Promise.reject(new Error('no report url'));
 }
 
 const format = (template, values) => template.replace(/:(\w+)/g, (match, key) => (key in values ? values[key] : match));
@@ -83,26 +98,24 @@ export function initStepLists() {
 }
 
 // Share bar: the phone's share sheet where there is one, LINE / Facebook links, and copy link.
-// Each share is reported once; the page's share count goes up when the server counted it.
+// Every share is reported with its channel (the server decides what counts); the page's share
+// count shows the server's total.
 export function initShare() {
     document.querySelectorAll('[data-share]').forEach((bar) => {
         const status = bar.querySelector('[data-share-status]');
         const native = bar.querySelector('[data-share-native]');
         const copy = bar.querySelector('[data-share-copy]');
         const url = bar.dataset.shareUrl;
-        let reported = false;
 
-        const report = () => {
-            if (reported) return;
-            reported = true;
-            post(bar.dataset.shareReport)
-                .then(({ count }) => {
+        const report = (channel) => {
+            reportShare(bar.dataset.shareReport, channel)
+                .then((count) => {
                     document.querySelectorAll('[data-share-count]').forEach((el) => {
                         el.textContent = format(el.dataset.textCount || ':count', { count: number(count) });
                     });
                 })
                 .catch(() => {
-                    reported = false;
+                    // Offline or blocked: the share itself still happened; nothing to show.
                 });
         };
         const say = (text) => {
@@ -114,15 +127,32 @@ export function initShare() {
         if (native && navigator.share) {
             native.hidden = false;
             native.addEventListener('click', async () => {
+                // Some in-app browsers (LINE, Facebook) answer "cancelled" even after the person
+                // picked an app and shared. If this page was hidden meanwhile (they went into
+                // another app), count it; a sheet closed without leaving the page is not counted.
+                let leftPage = false;
+                const onHide = () => {
+                    if (document.visibilityState === 'hidden') leftPage = true;
+                };
+                document.addEventListener('visibilitychange', onHide);
                 try {
                     await navigator.share({ title: bar.dataset.shareTitle, url });
-                    report();
-                } catch {
-                    // Closed without sharing: nothing to count.
+                    report('native');
+                } catch (error) {
+                    if (error?.name === 'AbortError' && leftPage) report('native');
+                } finally {
+                    document.removeEventListener('visibilitychange', onHide);
                 }
             });
         }
-        bar.querySelectorAll('[data-share-via]').forEach((link) => link.addEventListener('click', report));
+        bar.querySelectorAll('[data-share-via]').forEach((link) => {
+            const channel = link.dataset.shareVia || 'other';
+            link.addEventListener('click', () => report(channel));
+            // Middle-click opens the share page in a new tab too.
+            link.addEventListener('auxclick', (event) => {
+                if (event.button === 1) report(channel);
+            });
+        });
 
         // Copy works on plain http too (copyText falls back to the old way); if even that fails,
         // the link is shown in a box to copy by hand.
@@ -132,7 +162,7 @@ export function initShare() {
                 if (await copyText(url)) {
                     say(bar.dataset.textCopied);
                     flash(copy);
-                    report();
+                    report('copy');
                 } else {
                     say(bar.dataset.textCopyFailed);
                     window.prompt(bar.dataset.textCopyFailed, url);
@@ -161,9 +191,8 @@ function flash(button) {
 }
 
 // Copy link on story and course cards. One listener for the page, so cards the story search
-// swaps in work too. A copy is reported as a share once per card; the card's count follows.
+// swaps in work too. A copy is reported as a "copy" share; the card's count shows the server's total.
 export function initCardCopy() {
-    const reported = new Set();
     document.addEventListener('click', async (event) => {
         const button = event.target.closest('[data-copy-link]');
         if (!button) return;
@@ -173,15 +202,12 @@ export function initCardCopy() {
             return;
         }
         flash(button);
-        const report = button.dataset.shareReport;
-        if (!report || reported.has(report)) return;
-        reported.add(report);
-        post(report)
-            .then(({ count }) => {
+        reportShare(button.dataset.shareReport, 'copy')
+            .then((count) => {
                 const target = button.closest('article')?.querySelector('[data-card-share]');
                 if (target) target.textContent = number(count);
             })
-            .catch(() => reported.delete(report));
+            .catch(() => {});
     });
 }
 

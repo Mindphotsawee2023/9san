@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        // Share reports only add to a counter (rate-limited, once per channel per 5 minutes), and must
+        // still count from a page left open past the session (EngagementController::share).
+        $middleware->validateCsrfTokens(except: ['share/*']);
         $middleware->web(append: [SetLocale::class, TrackPageVisit::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

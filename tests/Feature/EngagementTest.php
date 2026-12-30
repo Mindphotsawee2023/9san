@@ -12,7 +12,10 @@ use App\Models\User;
 use App\Support\VisitCounter;
 use Database\Seeders\DemoCourseSeeder;
 use Database\Seeders\StarterDataSeeder;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -75,20 +78,78 @@ class EngagementTest extends TestCase
         $page->assertSee('1,285 ผู้อ่าน')->assertSee('37 แชร์')
             ->assertSee('social-plugins.line.me/lineit/share?url='.rawurlencode(route('stories.show', $this->story)), false)
             ->assertSee('facebook.com/sharer/sharer.php?u=', false)
+            ->assertSee('data-share-via="line"', false)->assertSee('data-share-via="facebook"', false)
             ->assertSee(route('share', ['type' => 'story', 'id' => $this->story->id]), false);
     }
 
-    public function test_a_share_is_counted_once_per_visitor(): void
+    public function test_a_share_counts_once_per_channel_within_five_minutes(): void
     {
         $url = route('share', ['type' => 'story', 'id' => $this->story->id]);
 
-        $this->postJson($url)->assertOk()->assertJson(['count' => 1]);
-        $this->postJson($url)->assertOk()->assertJson(['count' => 1]);
-        $this->flushSession();
-        $this->postJson($url)->assertOk()->assertJson(['count' => 2]);
+        // Same channel again right away: once.
+        $this->postJson($url, ['channel' => 'line'])->assertOk()->assertJson(['count' => 1, 'counted' => true]);
+        $this->postJson($url, ['channel' => 'line'])->assertOk()->assertJson(['count' => 1, 'counted' => false]);
 
-        $this->postJson(route('share', ['type' => 'course', 'id' => $this->course->id]))->assertJson(['count' => 1]);
+        // Another channel counts on its own.
+        $this->postJson($url, ['channel' => 'facebook'])->assertJson(['count' => 2, 'counted' => true]);
+        $this->postJson($url, ['channel' => 'copy'])->assertJson(['count' => 3]);
+        $this->postJson($url, ['channel' => 'native'])->assertJson(['count' => 4]);
+
+        // Still inside 5 minutes: no; at 5 minutes: yes.
+        $this->travel(299)->seconds();
+        $this->postJson($url, ['channel' => 'line'])->assertJson(['count' => 4, 'counted' => false]);
+        $this->travel(1)->seconds();
+        $this->postJson($url, ['channel' => 'line'])->assertJson(['count' => 5, 'counted' => true]);
+
+        // A page from before this change (no channel) or an unknown one counts as "other".
+        $this->postJson($url)->assertJson(['count' => 6]);
+        $this->postJson($url, ['channel' => 'tiktok'])->assertJson(['count' => 6, 'counted' => false]);
+
+        // Another visitor (new session) is counted on the same channel.
+        $this->flushSession();
+        $this->postJson($url, ['channel' => 'line'])->assertJson(['count' => 7]);
+        $this->assertSame(7, $this->story->fresh()->share_count);
+
+        // Each item has its own count.
+        $this->postJson(route('share', ['type' => 'course', 'id' => $this->course->id]), ['channel' => 'line'])->assertJson(['count' => 1]);
         $this->assertSame(1, $this->course->fresh()->share_count);
+    }
+
+    public function test_shares_skip_staff_and_bots_and_keep_updated_at(): void
+    {
+        $url = route('share', ['type' => 'story', 'id' => $this->story->id]);
+        $before = $this->updatedAtOf($this->story);
+
+        $this->withHeader('User-Agent', 'facebookexternalhit/1.1')->postJson($url, ['channel' => 'line'])->assertJson(['count' => 0, 'counted' => false]);
+        $this->flushSession();
+        $this->actingAs(User::factory()->create(['is_active' => true]))->postJson($url, ['channel' => 'line'])->assertJson(['count' => 0, 'counted' => false]);
+
+        $this->assertSame(0, $this->story->fresh()->share_count);
+        $this->assertSame($before, $this->updatedAtOf($this->story));
+    }
+
+    public function test_share_reports_need_no_csrf_token_but_other_posts_do(): void
+    {
+        // The test runner turns CSRF checks off, so run the real check with that switch off.
+        $middleware = new class(app(), app('encrypter')) extends ValidateCsrfToken
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        };
+        $request = function (string $path) {
+            $request = Request::create($path, 'POST');
+            $request->setLaravelSession(app('session')->driver());
+
+            return $request;
+        };
+
+        $response = $middleware->handle($request("/share/story/{$this->story->id}"), fn () => response('ok'));
+        $this->assertSame('ok', $response->getContent());
+
+        $this->expectException(TokenMismatchException::class);
+        $middleware->handle($request("/stories/{$this->story->id}/like"), fn () => response('ok'));
     }
 
     public function test_drafts_cannot_be_shared(): void
